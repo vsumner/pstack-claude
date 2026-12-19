@@ -546,6 +546,24 @@ describe("port-local skill rules", () => {
     });
   }
 
+  test("Codex workers start with the shared kickoff before any specialist instructions", () => {
+    const mode = readFileSync(join(skillsDir, "poteto-mode/SKILL.md"), "utf8");
+    const mapping = readFileSync(join(skillsDir, "poteto-mode/references/codex-tools.md"), "utf8");
+    const policy = mapping.split("## Subagent policy")[1].split("\n## ")[0];
+    expect(mode).toContain("Read <path>/worker.md before anything else.");
+    expect(policy).toContain("Read <path>/worker.md before anything else.");
+    expect(policy).not.toContain("in full first");
+    expect(policy).toContain("poteto-mode/references/agents/comment-sicko.md");
+    expect(policy).toContain("thermo-nuclear-code-quality-review");
+  });
+
+  test("routine replies lead with the outcome without a mandatory principle list", () => {
+    const mode = readFileSync(join(skillsDir, "poteto-mode/SKILL.md"), "utf8");
+    expect(mode).toContain("Lead with the outcome.");
+    expect(mode).not.toContain("final report with the goal");
+    expect(mode).not.toContain("name each principle");
+  });
+
   test("#548 the Codex spawn schema check comes before the session effort lookup", () => {
     const text = readFileSync(join(skillsDir, "poteto-mode/references/codex-tools.md"), "utf8");
     const gate = text.indexOf("check the exposed schema before resolving either");

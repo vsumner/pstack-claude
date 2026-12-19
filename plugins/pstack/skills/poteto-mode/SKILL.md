@@ -15,12 +15,8 @@ Use the session's task-tracking tools for the todolist. On Claude Code these are
 
 ## Non-negotiables
 
-The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
-
-The remaining triggers live only here:
-
-- First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether an `Agent` subagent or a background worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Open PR `## Why` with the user's goal.
+- Starting any agent, whether an `Agent` subagent or a background worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Follow with the goal, task and verification criteria. Include this file’s absolute path for a `poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**. For Bug fix only, check the [focused-fix exception](playbooks/bug-fix.md#focused-fix-exception) before **architect**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**, on top of **unslop**.
@@ -102,7 +98,7 @@ On Codex, follow [Codex dispatch rules](references/codex-tools.md#subagent-polic
 
 ## Writing the reply
 
-Lead with the outcome. Include the playbook’s requested evidence, distinguish observations from inference and state what remains unresolved. Never hand the human a check you could run.
+Lead with the outcome. Cite a principle only when it explains a decision and you read its leaf this session. Include the playbook’s requested evidence, distinguish observations from inference and state what remains unresolved. Never hand the human a check you could run.
 
 ## Playbooks
 
