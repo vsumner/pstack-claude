@@ -117,3 +117,19 @@ test("simple lookups stay read-only and reviews keep their evidence requirements
   expect(mode).toContain("Reproduce consequential review findings");
   expect(mode).toContain("Keep required independent reviews even on small changes");
 });
+
+test("investigations scope reads and retain operational outcomes", () => {
+  const steps = read("poteto-mode/playbooks/investigation.md");
+  expect(steps).toContain("Start at the named symbol or observed output");
+  expect(steps).toContain("Stop when the evidence answers the question");
+  expect(steps).toContain("Use **why** for design rationale or history");
+  expect(steps).toContain("exit codes, timing thresholds and retry conditions");
+});
+
+test("stateful fixes exercise boundaries on the original surface", () => {
+  const steps = read("poteto-mode/playbooks/bug-fix.md");
+  expect(steps).toContain("matching, missing and unrelated IDs");
+  expect(steps).toContain("just before, at and just after the threshold");
+  expect(steps).toContain("Verify on the same surface");
+  expect(steps).toContain("Every other step and any required independent review remain in force");
+});

@@ -1,0 +1,1 @@
+Investigations start with the relevant code and retain operational details such as exit codes and retry timing. Stateful bug fixes exercise boundary cases, including missing event IDs and exact timeouts.
