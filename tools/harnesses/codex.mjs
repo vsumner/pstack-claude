@@ -96,7 +96,7 @@ export default {
   ],
   stampWakeUp: true,
   checkModels: tierExamples("codex"),
-  skillPreambles: true,
+  preamble: "On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md) by section. Start with this skill’s per-skill notes. Read Tool actions for principle paths and other Claude equivalents.",
   manifest: `${PLUGIN}/.codex-plugin/plugin.json`,
   validate: ({ manifest, read, pathExists }) =>
     validateCodexMarketplace(read(".agents/plugins/marketplace.json"), { expectedName: manifest.name, pathExists }),

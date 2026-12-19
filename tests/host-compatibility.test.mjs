@@ -141,3 +141,11 @@ test("Codex uses principle summaries without skipping required reads or citing u
   expect(mode).toContain("On other hosts, read the full leaf for each principle you apply");
   expect(mode).toContain("you read its leaf this session");
 });
+
+test("Codex routes routine work locally and keeps the detailed dispatch rules reachable", () => {
+  const mode = read("poteto-mode/SKILL.md");
+  expect(mode).toContain("Use native tools for routine reads, edits and tests");
+  expect(mode).toContain("On Codex, read [`references/codex-tools.md`](references/codex-tools.md) by section");
+  expect(mode).toContain("before dispatch, model or effort selection, scheduling, unattended work, transcript access");
+  expect(mode).toContain("references/codex-tools.md#subagent-policy");
+});

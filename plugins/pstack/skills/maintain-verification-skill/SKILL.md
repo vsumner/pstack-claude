@@ -5,7 +5,7 @@ description: "Periodic pass that keeps a project's verification skill and featur
 
 # Maintain a verification skill
 
-On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md), including its per-skill notes, before following this skill.
+On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md) by section. Start with this skill’s per-skill notes. Read Tool actions for principle paths and other Claude equivalents.
 
 On GitHub Copilot, read the [platform mapping](../poteto-mode/references/copilot-tools.md), including its per-skill notes, before following this skill.
 

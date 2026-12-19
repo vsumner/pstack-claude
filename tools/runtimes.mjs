@@ -104,7 +104,9 @@ export function platformAdaptation() {
   return [
     `${PLATFORM_ADAPTATION_OPEN} (the \`Skill\` tool, the \`Agent\` tool, \`AskUserQuestion\`) and the Claude model names ` +
       "the `Agent` tool accepts, as each Models section lists them. On Claude Code they work as written.",
-    `${pointer(first)} for the ${first.name} equivalent of a Claude tool, model, or skill named by these workflows.`,
+    `${pointer(first)} by section only when needed. Use native tools for routine reads, edits and tests without opening the mapping. ` +
+      "Read the relevant sections before dispatch, model or effort selection, scheduling, unattended work, " +
+      "transcript access or translating a Claude action. Follow each skill's per-skill notes.",
     ...rest.map((runtime) => `${pointer(runtime)} instead.`),
     "Other runtimes can discover the same Agent Skills tree, but they must use their own tool, model, and " +
       "configuration equivalents. No one of these mappings is a cross-runtime map.",

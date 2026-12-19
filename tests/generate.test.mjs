@@ -529,7 +529,7 @@ describe("lead lines", () => {
   test("Codex, Copilot, Muse, Antigravity, OpenCode, Vibe, and Freehand stamp noted skill preambles; the other runtimes, including DSH, stamp none", () => {
     expect(RUNTIMES.map((r) => r.name)).toEqual(["Codex", "Pi", "GitHub Copilot", "Muse", "MiniMax Code", "Antigravity", "OMP", "Kimi Code CLI", "Grok Build", "DeepSeek Harness", "OpenCode 2", "Vibe", "Freehand"]);
     expect(codex.preamble).toBe(
-      "On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md), including its per-skill notes, before following this skill.",
+      "On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md) by section. Start with this skill’s per-skill notes. Read Tool actions for principle paths and other Claude equivalents.",
     );
     expect(copilot.preamble).toBe(
       "On GitHub Copilot, read the [platform mapping](../poteto-mode/references/copilot-tools.md), including its per-skill notes, before following this skill.",
