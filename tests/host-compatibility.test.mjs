@@ -133,3 +133,11 @@ test("stateful fixes exercise boundaries on the original surface", () => {
   expect(steps).toContain("Verify on the same surface");
   expect(steps).toContain("Every other step and any required independent review remain in force");
 });
+
+test("Codex uses principle summaries without skipping required reads or citing unread leaves", () => {
+  const mode = read("poteto-mode/SKILL.md");
+  expect(mode).toContain("On Codex, use the summaries below");
+  expect(mode).toContain("the user requests it or a required check calls for it");
+  expect(mode).toContain("On other hosts, read the full leaf for each principle you apply");
+  expect(mode).toContain("you read its leaf this session");
+});

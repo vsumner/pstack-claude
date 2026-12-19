@@ -31,7 +31,7 @@ For a single read-only lookup, skip task tracking unless the user or project req
 
 ## Principles
 
-Read the leaf skill in full for any principle you apply. Each entry names when it applies. Each leaf is the **principle-<title>** skill, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
+On Codex, use the summaries below. Read the full leaf when the summary lacks needed guidance, the user requests it or a required check calls for it. On other hosts, read the full leaf for each principle you apply. Each entry names when it applies. Each leaf is the **principle-<title>** skill, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
 
 **Core**
 
