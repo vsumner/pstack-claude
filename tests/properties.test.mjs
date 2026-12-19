@@ -89,6 +89,18 @@ test("fractional deadlines expire monotonically and a changed head restarts conf
   }, settings);
 });
 
+test("the 15-second cancellation window starts at first observation", () => {
+  let now = 100;
+  const confirm = cancelConfirmer({ now: () => now });
+  const head = { context: { number: 1 }, headRefOid: "A" };
+  const id = "unfollowed:42:1";
+  confirm.observe(head, new Set([id]));
+  for (const [elapsed, expected] of [[14, false], [15, true], [16, true]]) {
+    now = 100 + elapsed;
+    expect(confirm.isConfirmed(head, id)).toBe(expected);
+  }
+});
+
 test("only a continuously observed cancellation on the same head and attempt can time out", () => {
   hegel.test((tc) => {
     let now = 0;

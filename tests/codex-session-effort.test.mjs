@@ -169,6 +169,15 @@ test("a late abort for another turn leaves the current choice alone", () => {
   expect(run().value).toEqual({ effort: "ultra" });
 });
 
+test("an unidentified abort cannot leak effort into a new turn or block its choice", () => {
+  const { write, run } = fixture();
+  const next = meta() + start("old") + context("old", "persistent") + abort() + start("new");
+  write(next + context("old", "high"));
+  expect(run().status).toBe(1);
+  write(next + context("new", "medium") + abort("old"));
+  expect(run()).toEqual({ status: 0, value: { effort: "medium" } });
+});
+
 test("rereads a changed effort on the next turn instead of caching it", () => {
   const { write, run } = fixture();
   const first = meta() + start("first") + context("first", "max");
@@ -181,6 +190,7 @@ test("rereads a changed effort on the next turn instead of caching it", () => {
 for (const [name, text] of [
   ["an interrupted turn", meta() + start("old") + context("old", "high") + abort("old")],
   ["an abort without a turn ID", meta() + start("old") + context("old", "high") + abort()],
+  ["an abort with a null turn ID", meta() + start("old") + context("old", "persistent") + abort(null)],
   ["late context after an abort", meta() + start("old") + abort("old") + context("old", "high")],
   ["a completed turn", meta() + start("old") + context("old", "max") + complete("old")],
   ["a new turn without context", meta() + start("old") + context("old", "max") + start("new")],
