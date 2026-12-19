@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Runs TLC, or everystate with TLC's flags, over tla/PiScheduler.matrix: safety/liveness checks, reachability
+// Runs TLC, or everystate with TLC's flags, over the given matrix (default tla/PiScheduler.matrix): safety/liveness checks, reachability
 // witnesses (each reach predicate must be violated when negated), and expected
 // finding runs (labels starting with "finding " must fail on their named check).
 import { spawnSync } from "node:child_process";

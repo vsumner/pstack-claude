@@ -1,0 +1,1 @@
+The coordinator lock model now runs alongside Pi scheduling checks. CI also checks the WatchPoll proof and generated cases for interrupted turns, saved choices, deadlines and revision-specific verdicts.

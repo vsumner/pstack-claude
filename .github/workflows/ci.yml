@@ -801,6 +801,15 @@ jobs:
           test -x "$sysroot/bin/lean"
           test -x "$sysroot/bin/lake"
           echo "sysroot=$sysroot" >> "$GITHUB_OUTPUT"
+      - name: Check the WatchPoll proof with the same pinned Lean toolchain
+        if: matrix.group == 'unit'
+        working-directory: lean
+        env:
+          LEAN_SYSROOT: ${{ steps.lean.outputs.sysroot }}
+          LEAN_VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          test "$(cat lean-toolchain)" = "leanprover/lean4:$LEAN_VERSION"
+          "$LEAN_SYSROOT/bin/lean" Model/WatchPoll.lean
       - name: Run live Lean corpus parity tests
         env:
           LEAN_SYSROOT: ${{ steps.lean.outputs.sysroot }}
@@ -808,7 +817,7 @@ jobs:
         run: |
           node --disable-warning=ExperimentalWarning --test "$SELECT" test/lean-live.test.ts
 
-  # Runs everystate, with TLC's flags, over tla/PiScheduler.matrix (safety
+  # Runs everystate over the Pi scheduler and coordinator lock matrices (safety
   # invariants, liveness, expected host findings, and reachability witnesses).
   # No JDK: everystate is one native binary with TLC's exit codes.
   tla-scheduler:
@@ -838,3 +847,5 @@ jobs:
       - name: Verify PiScheduler.matrix with everystate
         run: |
           EVERYSTATE=everystate bun tools/check-tla.mjs
+      - name: Verify coordinator ownership, recovery and expected fallback failures
+        run: EVERYSTATE=everystate bun tools/check-tla.mjs tla/OrchStoreLock.matrix

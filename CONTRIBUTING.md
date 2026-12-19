@@ -44,6 +44,19 @@ bun tools/generate.mjs
 bun tools/test-suites.mjs safe
 ```
 
+### Verification of stateful helpers
+
+After installing the locked dependencies in the root and `plugins/`, run `bun test tests/properties.test.mjs`. Hegel generates reproducible event streams, alias selections, fractional deadlines and ledger updates. Run `cd lean && lake build` with the pinned Lean toolchain to check WatchPoll's arithmetic proof. Its whole-second clock assumption leaves fractional deadlines to implementation tests.
+
+With `EVERYSTATE` set to the everystate binary pinned in CI, run both matrices.
+
+```sh
+bun tools/check-tla.mjs
+bun tools/check-tla.mjs tla/OrchStoreLock.matrix
+```
+
+The second matrix restores the model from `356c6e0` for the retained coordinator. It checks bounded interleavings under the assumptions in `tla/OrchStoreLock.tla`. Without hard links, a crash can leave an empty lock and a forced takeover can race a live writer. The two finding runs must reproduce those failures. Revisit the model when changing lock acquisition or release. The mutations file lists negative controls for specific properties.
+
 ### Restricted-environment checks
 
 `bun tools/test-suites.mjs safe` (also the default with no argument) runs an explicit subset of source contracts, packaging, pure Pi configuration/prompt/path checks and native project-skill discovery. It creates a temporary HOME and host directories without inheriting provider keys, auth files or user settings. It is a selected regression suite, not complete runtime coverage or a security sandbox. New tests must be reviewed before adding them to `SAFE_TEST_FILES` in `tools/test-suites.mjs`.
