@@ -30,6 +30,16 @@ test("Pi's generated catalog guidance requires a listed choice rather than guess
   expect(text).toContain("Catalog presence does not prove account access");
 });
 
+test("Codex resolves each field from the user, sheet and host before considering examples", () => {
+  const mapping = read("poteto-mode/references/codex-tools.md");
+  expect(mapping).toContain("Current user instructions take precedence over saved role choices");
+  expect(mapping).toContain("With no overrides, omit both fields");
+  expect(mapping).toContain("Never silently replace a model, provider or effort");
+  expect(mapping).toContain("list_agent_models");
+  expect(read("setup-pstack/references/runtimes.md")).toContain("Preserve unsupported saved values");
+  expect(read("poteto-mode/SKILL.md")).toContain("Codex dispatch rules");
+});
+
 test("Pi and Codex describe session inheritance and saved effort choices", () => {
   expect(read("poteto-mode/SKILL.md")).toContain("The role's `@level`, or the sheet's `default effort` line, sets its starting level, and `session` starts from the session's level");
   expect(read("poteto-mode/references/pi-tools.md")).toContain("`inherit-parent`, `auto`, or no `model` runs the child on the parent's current model");

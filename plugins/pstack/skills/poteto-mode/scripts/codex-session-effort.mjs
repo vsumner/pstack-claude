@@ -23,7 +23,10 @@ export async function activeEffort(stream, threadId) {
       effort = undefined;
     }
     if (row?.type === "turn_context" && turnId && data?.turn_id === turnId) effort = data.effort;
-    if (row?.type === "event_msg" && data?.type === "task_complete" && data.turn_id === turnId) {
+    if (row?.type === "event_msg" && (
+      (data?.type === "task_complete" && data.turn_id === turnId) ||
+      (data?.type === "turn_aborted" && (data.turn_id == null || data.turn_id === turnId))
+    )) {
       turnId = undefined;
       effort = undefined;
     }

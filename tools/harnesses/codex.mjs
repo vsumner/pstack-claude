@@ -23,7 +23,7 @@ export function codexModelNamesSection(models) {
     dispatch:
       "Before dispatching a pstack role, read `${CODEX_HOME:-$HOME/.codex}/pstack-models.md` if present. " +
       "Without an explicit user-selected model or effort, inherit the host session settings for that field. " +
-      "Use the examples above only for configured choices. Keep global `AGENTS.md` unchanged.",
+      "Treat every example above, including the panel, as a setup suggestion only. Keep global `AGENTS.md` unchanged.",
     ids: "Codex model slugs",
   });
 }

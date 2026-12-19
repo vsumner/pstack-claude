@@ -549,7 +549,7 @@ describe("port-local skill rules", () => {
   test("#548 the Codex spawn schema check comes before the session effort lookup", () => {
     const text = readFileSync(join(skillsDir, "poteto-mode/references/codex-tools.md"), "utf8");
     const gate = text.indexOf("check the exposed schema before resolving either");
-    const lookup = text.indexOf("- For `session`, run `node <poteto-mode-dir>/scripts/codex-session-effort.mjs`");
+    const lookup = text.indexOf("run `node <poteto-mode-dir>/scripts/codex-session-effort.mjs`");
     expect(gate).toBeGreaterThan(-1);
     expect(lookup).toBeGreaterThan(gate);
   });

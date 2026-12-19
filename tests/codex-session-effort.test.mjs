@@ -13,6 +13,7 @@ const row = (type, payload) => JSON.stringify({ type, payload }) + "\n";
 const meta = (id = "current") => row("session_meta", { id });
 const start = (turn_id) => row("event_msg", { type: "task_started", turn_id });
 const context = (turn_id, effort) => row("turn_context", { turn_id, effort, model: "model-name-is-not-an-effort" });
+const abort = (turn_id) => row("event_msg", { type: "turn_aborted", turn_id, reason: "interrupted" });
 const complete = (turn_id) => row("event_msg", { type: "task_complete", turn_id });
 
 function fixture() {
@@ -153,6 +154,12 @@ test("reads the active turn from the exact thread, ignoring newer unrelated logs
   expect(run()).toEqual({ status: 0, value: { effort: "high" } });
 });
 
+test("a late abort for another turn leaves the current choice alone", () => {
+  const { write, run } = fixture();
+  write(meta() + start("current") + context("current", "ultra") + abort("old"));
+  expect(run().value).toEqual({ effort: "ultra" });
+});
+
 test("rereads a changed effort on the next turn instead of caching it", () => {
   const { write, run } = fixture();
   const first = meta() + start("first") + context("first", "max");
@@ -163,6 +170,9 @@ test("rereads a changed effort on the next turn instead of caching it", () => {
 });
 
 for (const [name, text] of [
+  ["an interrupted turn", meta() + start("old") + context("old", "high") + abort("old")],
+  ["an abort without a turn ID", meta() + start("old") + context("old", "high") + abort()],
+  ["late context after an abort", meta() + start("old") + abort("old") + context("old", "high")],
   ["a completed turn", meta() + start("old") + context("old", "max") + complete("old")],
   ["a new turn without context", meta() + start("old") + context("old", "max") + start("new")],
   ["context from another turn", meta() + start("new") + context("old", "max")],
