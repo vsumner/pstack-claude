@@ -128,7 +128,7 @@
     },
     "plugins/pstack/skills/poteto-mode/playbooks/bug-fix.md": {
       "kind": "policy",
-      "why": "Tests state transitions at their boundaries, quotes decisive failing and passing output trimmed to the assertion and counts, separates verified code, publication, observed runtime behavior, and blockers, selects non-sensitive diagnostic fields before printing, and adds a focused-fix exception with explicit architecture and independent correctness review triggers for higher-risk fixes. Keeps routine changes local and preserves explicit model and effort choices.",
+      "why": "Tests state transitions at their boundaries and scope selection against earlier ineligible matches, quotes decisive failing and passing output trimmed to the assertion and counts, separates verified code, publication, observed runtime behavior, and blockers, selects non-sensitive diagnostic fields before printing, and adds a focused-fix exception with explicit architecture and independent correctness review triggers for higher-risk fixes. Keeps routine changes local and preserves explicit model and effort choices.",
       "since": "0.9.10",
       "upstream": "not-proposed"
     },

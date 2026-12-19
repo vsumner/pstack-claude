@@ -126,10 +126,11 @@ test("investigations scope reads and retain operational outcomes", () => {
   expect(steps).toContain("exit codes, timing thresholds and retry conditions");
 });
 
-test("stateful fixes exercise boundaries on the original surface", () => {
+test("bug fixes test state boundaries and scope selection on the original surface", () => {
   const steps = read("poteto-mode/playbooks/bug-fix.md");
   expect(steps).toContain("matching, missing and unrelated IDs");
   expect(steps).toContain("just before, at and just after the threshold");
+  expect(steps).toContain("Put an ineligible match for the scope before the real one and assert the exact result");
   expect(steps).toContain("Verify on the same surface");
   expect(steps).toContain("Every other step and any required independent review remain in force");
 });
