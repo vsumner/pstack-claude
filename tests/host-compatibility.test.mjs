@@ -41,7 +41,7 @@ test("Codex resolves each field from the user, sheet and host before considering
 });
 
 test("Pi and Codex describe session inheritance and saved effort choices", () => {
-  expect(read("poteto-mode/SKILL.md")).toContain("The role's `@level`, or the sheet's `default effort` line, sets its starting level, and `session` starts from the session's level");
+  expect(read("poteto-mode/SKILL.md")).toContain("The role's `@level` overrides the sheet's `default effort`");
   expect(read("poteto-mode/references/pi-tools.md")).toContain("`inherit-parent`, `auto`, or no `model` runs the child on the parent's current model");
   expect(read("poteto-mode/references/codex-tools.md")).toContain("unless the user requested task adjustment");
   expect(read("poteto-mode/references/codex-tools.md")).toContain("Without an explicit user-selected model or effort, inherit the host session settings");
@@ -87,4 +87,22 @@ test("Persistent mode stays opt-in and separate from scheduled wake-ups", () => 
   for (const playbook of ["autonomous-run", "babysit", "orchestrate", "autopilot-full"]) {
     expect(read(`poteto-mode/playbooks/${playbook}.md`)).toContain("codex-tools.md#persistent-mode");
   }
+});
+
+test("routine changes stay local while mandatory reviews and isolated writes remain explicit", () => {
+  const policy = read("poteto-mode/SKILL.md");
+  expect(policy).toContain("Work directly on a single, tightly coupled change");
+  expect(policy).toContain("Never escalate after a failed attempt");
+  expect(policy).not.toMatch(/two xhigh runs|closest valid slug|Raise any other role/);
+  for (const name of ["feature", "bug-fix", "refactoring", "perf-issue", "hillclimb"]) {
+    const steps = read(`poteto-mode/playbooks/${name}.md`);
+    expect(steps).toContain("../SKILL.md#subagents");
+    expect(steps).not.toMatch(/Mandatory: no skip|Pick each subagent's reasoning level/);
+  }
+  for (const name of ["swarm", "no-comments", "thermos", "arena"]) {
+    expect(read(`${name}/SKILL.md`)).not.toMatch(/closest valid slug|nearest valid slug|rejects a slug, use the default/);
+  }
+  expect(read("poteto-mode/playbooks/orchestrate.md")).not.toContain("retry on a different model");
+  expect(read("poteto-mode/playbooks/bug-fix.md")).toContain("require an independent correctness reviewer");
+  expect(read("poteto-mode/playbooks/feature.md")).toContain("Give every file-writing delegate its own worktree");
 });

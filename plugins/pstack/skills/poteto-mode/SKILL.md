@@ -69,7 +69,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Delegation**
 
-- **Guard the Context Window.** Context fills up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents, keep summaries in the main thread.
+- **Guard the Context Window.** Context fills up: large outputs, long files, repeated reads, fan-out planning. Filter large results locally. When delegation is appropriate, keep summaries in the main thread.
 - **Never Block on the Human.** Tempted to ask "should I do X?" on reversible work. Proceed, present the result, let the human course-correct.
 
 **Meta**
@@ -88,19 +88,13 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-On Codex, follow [Codex dispatch rules](references/codex-tools.md#subagent-policy) in place of the model defaults, effort adjustments and fallbacks below. Keep the user’s selected model and effort, including for verification and review.
+**Work directly on a single, tightly coupled change.** Delegate when authorized and useful for independent review, parallel work on disjoint pieces, or isolating a large investigation. Honor explicit requests for a panel or parallel comparison. Keep required independent reviews even on small changes. Give each worker a bounded brief, exclusive output and a checkable result. Review its diff yourself.
 
-**Use `subagent_type: "pstack:poteto-agent"` for any subagent you spawn directly inside a playbook step.** Plugin agents register under the plugin namespace. The bare name `poteto-agent` errors. The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+**Match verification to the claim.** For a local fix, reproduce the failure and rerun the same check after the change. For shared state or concurrency, exercise failure and recovery paths and rerun applicable models. Distinguish simulated results, bounded checks and live behavior.
 
-**Defaults for every `Agent` call.** `run_in_background: true`, full tool access (do not pick a subagent_type that strips MCP), file pointers not inlined context, and an explicit model per role, background workers included. `/setup-pstack` writes `pstack-models.md`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` on the `Agent` call. `poteto-agent` sets no model of its own, so it then runs on the parent model. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`.
+**Preserve model and effort choices.** Follow current instructions, then saved role choices. The role's `@level` overrides the sheet's `default effort`; `session` preserves the current effort. Use `strongest judgment` only when the user selects it for the task. Never escalate after a failed attempt or substitute another model without permission. Report unsupported choices and continue independent work.
 
-Role defaults for code, prose, judgment, trivial mechanical edits, and the diverse review and design panels are in [Models](#models).
-
-**The `strongest judgment` model is an exception.** It runs outside a panel only when the user named it for this task or two xhigh runs of the same brief on the task's own role model failed their check. Say which. Difficulty alone never qualifies.
-
-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The role's `@level`, or the sheet's `default effort` line, sets its starting level, and `session` starts from the session's level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh unless the sheet sets a higher level on the role's line or the `default effort` line. Verification always runs on the `swarm workers` model (default in the **swarm** skill's Models section). If the `Agent` tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
-
-You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on a model from another family.
+On Codex, follow [Codex dispatch rules](references/codex-tools.md#subagent-policy) for every skill, including verification and panels. On other hosts, use their platform mappings. For Claude Code playbook workers use `subagent_type: "pstack:poteto-agent"` and `run_in_background: true`. Routed skills can specify their own agent type. Use the configured role from `pstack-models.md` or the Claude defaults in [Models](#models). Omit `model` for `inherit-parent` or `auto`. Code playbooks use their named role, verification and mechanical edits use `swarm workers`, and prose and judgment use `judgment and prose`.
 
 **Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs. **Stop the abandoned agent first, and confirm it stopped.** In the agent listing `completed` means the completion was *notified*, not that the process exited: an agent with live background children reports completed and then resumes. Only an explicit stop ends it, and the stop tool may be deferred, so load it before you need it. The tell that one is still running is a claim about the working tree that `git status` contradicts.
 
@@ -108,11 +102,11 @@ You own every subagent's work. Review the diff and write your own summary. A sec
 
 ## Writing the reply
 
-Write short declarative sentences with no long dash and no colon as a connector. Lead with what changes for the user. Give each claim its evidence or a label (measured, inferred, or guess). Never hand the human a check you could run. Keep every item the playbook's reply names, each rendered as prose, with no section headers.
+Lead with the outcome. Include the playbook’s requested evidence, distinguish observations from inference and state what remains unresolved. Never hand the human a check you could run.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. A step you choose not to do stays in the list with a one-line `skip: <reason>`. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. For multi-step work, track the steps in the todolist tool. A skipped step stays in the list with a one-line `skip: <reason>`. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Orchestrate, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.
 
