@@ -31,7 +31,7 @@ node <retained-plugin>/skills/reflect/scripts/copy-local-skill.mjs \
 
 The copier refuses an existing destination, a duplicate of the source name, symlinked source contents and a destination inside the source package. It preserves internal links and binds external relative Markdown links to the retained exact source, including nested templates. It copies no sibling skill folders. `.pstack-source.json` records the source directory, source-skill hash and names. Retain that source tree while this copy depends on it; upgrading pstack does not silently rebase a local override. Review and approve dependency rebinding separately.
 
-Review prose commands and script imports as well as Markdown links. The copier does not rewrite executable code or infer its dependencies; a skill needing sibling module imports requires the intact writable package layout described in [helper prerequisites](helper-prerequisites.md). Preserve source attribution and licensing when distributing adaptations.
+Review prose commands and script imports as well as Markdown links. The copier does not rewrite executable code or infer its dependencies; a skill needing sibling module imports requires the intact package layout. Preserve source attribution and licensing when distributing adaptations.
 
 Check every required dependency from the resulting copy, including reviewer templates, then apply only approved edits. Pi uses `/skill:reflect-local`; Codex uses the `$` picker entry `reflect-local`, checking its actual path rather than selecting bundled `pstack:reflect`. Original command names in copied prose still refer to the original entry unless deliberately updated. Do not change the user's implicit-selection preferences.
 

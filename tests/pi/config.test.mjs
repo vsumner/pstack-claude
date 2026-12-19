@@ -6,8 +6,16 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { loadAgentTypes } from "../../plugins/pstack/pi/agent-files.ts";
-import { checkEffort, defaultSettings, parseSheet, readSheet, resolveModel } from "../../plugins/pstack/pi/config.ts";
+import { checkEffort, defaultSettings, parseSheet, piInvocation, readSheet, resolveModel } from "../../plugins/pstack/pi/config.ts";
 import { chmodDeniesReads } from "../session-hook-sheets.mjs";
+
+test("compiled Bun virtual script paths are not forwarded to child Pi processes", () => {
+  const exists = () => true;
+  const executable = "C:\\tools\\pi.exe";
+  expect(piInvocation({ execPath: executable, argv: [executable, "B:/~BUN/root/pi.exe"], fileExists: exists })).toEqual({ command: executable, args: [] });
+  expect(piInvocation({ execPath: executable, argv: [executable, "/$bunfs/root/pi"], fileExists: exists })).toEqual({ command: executable, args: [] });
+  expect(piInvocation({ execPath: "C:\\tools\\bun.exe", argv: ["bun.exe", "B:/~BUN/root/test-runner.js"], fileExists: exists })).toEqual({ command: "C:\\tools\\bun.exe", args: ["B:/~BUN/root/test-runner.js"] });
+});
 
 test("depth comes from the reader on each use and PI_CODING_AGENT_DIR moves the sheet", () => {
   let flag = 0;
@@ -17,6 +25,21 @@ test("depth comes from the reader on each use and PI_CODING_AGENT_DIR moves the 
   expect(settings.depth).toBe(2);
   expect(settings.agentDir).toBe("/tmp/pi-agent-x");
   expect(defaultSettings(() => 0, "").agentDir).toBe(join(homedir(), ".pi", "agent"));
+});
+
+test.each(["minimax", "minimax-cn"])("MiniMax aliases stay on %s across Pi catalog versions", (provider) => {
+  const settings = defaultSettings(() => 0);
+  const parent = `${provider}/parent`;
+  const catalog = { find: (p, id) => p === provider && id === "MiniMax-M4" ? { id } : undefined };
+  const oldCatalog = { find: () => undefined };
+  expect(resolveModel("fable", settings, undefined, parent, catalog)).toBe(`${provider}/MiniMax-M4`);
+  expect(resolveModel("fable", settings, undefined, parent, oldCatalog)).toBe(`${provider}/MiniMax-M3`);
+  expect(resolveModel("opus", settings, undefined, parent, catalog)).toBe(`${provider}/MiniMax-M3`);
+  for (const alias of ["sonnet", "haiku"]) {
+    expect(resolveModel(alias, settings, undefined, parent, catalog)).toBe(`${provider}/MiniMax-M3.1-Flash`);
+  }
+  const sheet = parseSheet("pi models: fable=custom/model");
+  expect(resolveModel("fable", settings, sheet, parent, catalog)).toBe("custom/model");
 });
 
 test.each(["openai", "openai-codex"])("OpenAI aliases prefer the 6.2 model in %s when its catalog lists it", (provider) => {
@@ -51,6 +74,21 @@ test("only exact pi agent host: lines turn on the hc and t3 agent hosts, and bot
   expect(parseSheet("pi agent host: t3\npi agent host: hc\n")).toMatchObject({ hcHost: true, t3Host: true });
   for (const sheet of ["bug-fix: opus\n", "pi agent host: rpc\n", "pi agent host: hc \n", "pi agent host: T3\n", "agent host: t3\n", "pi agent tools: off\n"]) {
     expect({ sheet, ...parseSheet(sheet) }).toMatchObject({ sheet, hcHost: false, t3Host: false });
+  }
+});
+
+test("only an exact pi agent host: orca line runs agents in Orca terminals", () => {
+  expect(parseSheet("bug-fix: opus\r\npi agent host: orca\r\n").orcaHost).toBe(true);
+  expect(parseSheet("pi agent host: hc\npi agent host: orca\n")).toMatchObject({ hcHost: true, orcaHost: true });
+  for (const sheet of ["bug-fix: opus\n", "pi agent host: hc\n", "pi agent host: orca \n", "agent host: orca\n", "pi agent host: Orca\n"]) {
+    expect({ sheet, orca: parseSheet(sheet).orcaHost }).toEqual({ sheet, orca: false });
+  }
+});
+
+test("only an exact pi agent host: rex line runs agents in Rex tabs", () => {
+  expect(parseSheet("bug-fix: opus\r\npi agent host: rex\r\n").rexHost).toBe(true);
+  for (const sheet of ["bug-fix: opus\n", "pi agent host: orca\n", "pi agent host: rex \n", "agent host: rex\n", "pi agent host: Rex\n"]) {
+    expect({ sheet, rex: parseSheet(sheet).rexHost }).toEqual({ sheet, rex: false });
   }
 });
 
@@ -131,6 +169,41 @@ test.skipIf(process.platform === "win32")("repeated reads for one working direct
     expect(readFileSync(log, "utf8").trim().split("\n")).toHaveLength(1);
   } finally {
     process.env.PATH = path;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.skipIf(process.platform === "win32")("a git call that times out is not cached, so the next read for that directory finds the sheet at the git root", () => {
+  const { dir, agent, repo } = sheetDirs();
+  const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  const bin = join(dir, "bin");
+  const hung = join(dir, "hung");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "git"), `#!/bin/sh\n[ -e '${hung}' ] || { : > '${hung}'; exec sleep 60; }\nexec '${realGit}' "$@"\n`);
+  chmodSync(join(bin, "git"), 0o755);
+  const path = process.env.PATH;
+  try {
+    expect(spawnSync(realGit, ["init", "-q", repo]).status).toBe(0);
+    const deep = join(repo, "sub");
+    mkdirSync(deep);
+    process.env.PATH = `${bin}:${path}`;
+    expect(readSheet(agent, deep)?.piModels.get("opus")).toBe("agent/model");
+    expect(readSheet(agent, deep)?.piModels.get("opus")).toBe("project/model");
+  } finally {
+    process.env.PATH = path;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 30_000);
+
+test("the same subdirectory discovers the project sheet after git init", () => {
+  const { dir, agent, repo } = sheetDirs();
+  try {
+    const sub = join(repo, "sub");
+    mkdirSync(sub);
+    expect(readSheet(agent, sub)?.piModels.get("opus")).toBe("agent/model");
+    expect(spawnSync("git", ["init", "-q", repo]).status).toBe(0);
+    expect(readSheet(agent, sub)?.piModels.get("opus")).toBe("project/model");
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

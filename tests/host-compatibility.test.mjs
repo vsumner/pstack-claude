@@ -30,9 +30,10 @@ test("Pi's generated catalog guidance requires a listed choice rather than guess
   expect(text).toContain("Catalog presence does not prove account access");
 });
 
-test("Pi and Codex saved effort choices override the shared adjustment policy", () => {
+test("Pi and Codex describe session inheritance and saved effort choices", () => {
   expect(read("poteto-mode/SKILL.md")).toContain("The role's `@level`, or the sheet's `default effort` line, sets its starting level, and `session` starts from the session's level");
   expect(read("poteto-mode/references/pi-tools.md")).toContain("`inherit-parent`, `auto`, or no `model` runs the child on the parent's current model");
+  expect(read("poteto-mode/references/codex-tools.md")).toContain("unless the user requested task adjustment");
   expect(read("poteto-mode/references/codex-tools.md")).toContain("Without an explicit user-selected model or effort, inherit the host session settings");
 });
 
@@ -51,7 +52,7 @@ test("host tool capabilities and completion do not assume one universal API", ()
   expect(codex).toContain("not a universal API");
   expect(codex).toContain("`wait_agent`");
   expect(codex).toContain("do not add a separate process manager");
-  expect(codex).not.toContain("| Run a shell command | `shell` |");
+  expect(codex).toContain("Resolve each action against the tools actually exposed");
   expect(pi).toContain("`pi mcp list`");
   expect(skill).toContain("means the completion was *notified*, not that the process exited");
 });

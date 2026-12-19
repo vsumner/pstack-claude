@@ -1,6 +1,6 @@
 # Pinned Pi and Codex setup
 
-These instructions target the `vsumner/pstack-claude` fork. The historical reviewed installation baseline is **0.9.103**, commit **c6c138bd0e3e010f18ba5fd3c43c94e402d1b164**, checked offline with **Pi 1.4.0** and **Codex CLI 0.163.0**. The 0.9.104 alignment release has its own PR evidence; choose its exact reviewed commit when installing it. The 0.9.158 alignment makes Pi 1.5.1 the oldest supported Pi; install it by its reviewed commit as well. Later source or host versions need their own checks. The upstream project and Claude Code installation remain available in the [README](../README.md).
+Choose a reviewed full commit from `vsumner/pstack-claude`. The [README](../README.md) covers upstream. Check host commands against installed help before changing registration.
 
 ## Inspect and back up first
 
@@ -22,7 +22,7 @@ Back up only the affected config/cache paths, preserving file modes and symlinks
 Run one command at a time and stop on any error. The destination must be new. If it already exists, verify it instead of deleting or overwriting it.
 
 ```sh
-pstack_rev=c6c138bd0e3e010f18ba5fd3c43c94e402d1b164
+: "${pstack_rev:?Set pstack_rev to the reviewed full commit SHA}"
 pstack_root="$HOME/.local/share/pstack-claude/$pstack_rev"
 git clone --no-checkout https://github.com/vsumner/pstack-claude.git "$pstack_root"
 git -C "$pstack_root" checkout --detach "$pstack_rev"
@@ -88,11 +88,11 @@ Codex plugin installation does not trust hooks. Keep the routing hook untrusted 
 
 Pi project trust controls resource loading, not filesystem/network permissions. AGENTS/CLAUDE context can still load when project resources are skipped. Parent transient trust flags and other CLI restrictions are not automatically copied into a pstack child. Read-only agent tools retain shell access, and worktrees isolate Git state rather than security authority. See [Pi 1.4 security documentation](https://github.com/earendil-works/pi/blob/v1.4.0/packages/coding-agent/docs/security.md).
 
-The baseline checks covered offline contracts, native metadata discovery and routing-off behavior. No live provider/account validation, native Codex subagent turn, or process-identity/orphan checks were run under the restricted process policy. Historical upstream live results in [Pi equivalence](pi-equivalence.md) are separate evidence, not current proof for this fork. Use [restricted-safe tests](../CONTRIBUTING.md#restricted-environment-checks) for repeatable offline coverage.
+The historical 0.9.103 checks covered offline contracts, native metadata discovery and routing-off behavior. No live provider/account validation, native Codex subagent turn, or process-identity/orphan checks were run under the restricted process policy. Historical upstream live results in [Pi equivalence](pi-equivalence.md) are separate evidence, not current proof for this fork. Use [restricted-safe tests](../CONTRIBUTING.md#restricted-environment-checks) for repeatable offline coverage.
 
 ## Optional helper prerequisites
 
-See the package-local [helper prerequisites](../plugins/pstack/skills/poteto-mode/references/helper-prerequisites.md) for Bun/Node entrypoints, lazy locked bootstrap, writable-directory requirements and data/access scope. Ordinary explicit skills and native host discovery do not require these optional helpers. Approved operational use follows the [pinned writable helper checkout](../plugins/pstack/skills/poteto-mode/references/operational-helpers.md), with durable program state separate from it. Approved local adaptations use [dependency-preserving skill copies](../plugins/pstack/skills/poteto-mode/references/local-skill-overrides.md) and explicit distinct names.
+The optional Bun helpers use the pinned plugin directly and install locked dependencies in the user cache. Keep the coordinator’s `ORCH_STORE` separate from the cache and reuse it across sessions. Approved local adaptations use [dependency-preserving skill copies](../plugins/pstack/skills/poteto-mode/references/local-skill-overrides.md) and explicit distinct names.
 
 ## Roll back without overwriting later work
 
