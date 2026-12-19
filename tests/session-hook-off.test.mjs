@@ -52,7 +52,7 @@ const shells = {
   },
   Codex: {
     run: (sheet) => runSh({ command: sessionStart(JSON.parse(read(".codex-plugin/plugin.json")).hooks), sheetDir: ".codex" }, sheet),
-    mandate,
+    mandate: read("hooks/session-start-codex.md").trimEnd(),
     sheet: everyRoleSheet("gpt-5.5"),
   },
   "GitHub Copilot": {

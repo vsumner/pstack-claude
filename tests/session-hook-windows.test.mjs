@@ -23,6 +23,7 @@ const windowsCommand = (name) =>
     (file) => readFileSync(join(repoRoot, file), "utf8"),
   );
 
+const codexMandate = readFileSync(join(pluginRoot, "hooks/session-start-codex.md"), "utf8");
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
 
 function windowsHookEnv(fixture, profile) {
@@ -40,7 +41,7 @@ function windowsHookEnv(fixture, profile) {
   return env;
 }
 
-function runHook({ sheet, codexHome, homeSheet, context = mandate, host = "cmd", sessionHook } = {}) {
+function runHook({ sheet, codexHome, homeSheet, context = codexMandate, host = "cmd", sessionHook } = {}) {
   const fixture = mkdtempSync(join(tmpdir(), "pstack windows hook "));
   try {
     const plugin = join(fixture, "plugin with spaces");
@@ -53,7 +54,7 @@ function runHook({ sheet, codexHome, homeSheet, context = mandate, host = "cmd",
         writeSheet(join(dir, "pstack-models.md"), content);
       }
     }
-    const contextPath = join(plugin, "hooks/session-start-context.md");
+    const contextPath = join(plugin, "hooks/session-start-codex.md");
     if (context === null) rmSync(contextPath);
     else writeFileSync(contextPath, context);
     const command = windowsCommand("Codex").replaceAll("${CLAUDE_PLUGIN_ROOT}", plugin);
@@ -418,10 +419,10 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Vibe Session
 });
 
 describe.skipIf(process.platform !== "win32" && !required)("Windows Codex SessionStart hook", () => {
-  test("injects the shared context without a sheet or Bash", () => {
-    expect(runHook()).toEqual({ status: 0, out: mandate, err: "" });
+  test("injects the Codex context without a sheet or Bash", () => {
+    expect(runHook()).toEqual({ status: 0, out: codexMandate, err: "" });
     const result = runHook({ host: "powershell" });
-    expect({ ...result, out: result.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: mandate.replaceAll("\r\n", "\n"), err: "" });
+    expect({ ...result, out: result.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: codexMandate.replaceAll("\r\n", "\n"), err: "" });
   });
 
   test("reads USERPROFILE when CODEX_HOME is absent or empty", () => {
@@ -435,13 +436,13 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Codex Sessio
       status: 0, out: "", err: "",
     });
     expect(runHook({ codexHome: true, sheet: "session hook: on\n", homeSheet: "session hook: off\n" })).toEqual({
-      status: 0, out: mandate, err: "",
+      status: 0, out: codexMandate, err: "",
     });
   });
 
   for (const [label, value, off] of sessionHookValues) {
     test(`${off ? "injects nothing" : "injects the context"} when PSTACK_SESSION_HOOK is ${label} and no sheet exists`, () => {
-      expect(runHook({ sessionHook: value })).toEqual({ status: 0, out: off ? "" : mandate, err: "" });
+      expect(runHook({ sessionHook: value })).toEqual({ status: 0, out: off ? "" : codexMandate, err: "" });
     });
   }
 
@@ -692,7 +693,7 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Copilot PreT
 // lines, and the cases name too few roles to be a valid Copilot sheet, so
 // each injecting Copilot case gets setup's note and each off one prints nothing.
 const sheetChecks = {
-  Codex: (sheet, off) => expect(runHook({ sheet })).toEqual({ status: 0, out: off ? "" : mandate, err: "" }),
+  Codex: (sheet, off) => expect(runHook({ sheet })).toEqual({ status: 0, out: off ? "" : codexMandate, err: "" }),
   "GitHub Copilot": (sheet, off) => {
     if (off) expect(runCopilotHook("SessionStart", { sheet })).toEqual({ status: 0, out: "", err: "" });
     else expect(copilotSessionContext(sheet)).toEndWith(`\n\n${setupBlock}\n${asText(mandate.slice(mandate.indexOf(close)))}\n`);
@@ -761,7 +762,7 @@ const injected = (result, pick) => {
   return out.trim() ? (pick(JSON.parse(out)) ?? "") : "";
 };
 const offRuns = {
-  Codex: { run: (sheet) => output(runHook({ sheet: sheet ?? undefined })), mandate: mandate.trimEnd(), sheet: everyRoleSheet("gpt-5.5") },
+  Codex: { run: (sheet) => output(runHook({ sheet: sheet ?? undefined })), mandate: codexMandate.trimEnd(), sheet: everyRoleSheet("gpt-5.5") },
   "GitHub Copilot": {
     run: (sheet) => injected(runCopilotHook("SessionStart", { sheet: sheet ?? undefined }), (out) => out.additionalContext),
     mandate: mandate.slice(0, mandate.indexOf(close)),

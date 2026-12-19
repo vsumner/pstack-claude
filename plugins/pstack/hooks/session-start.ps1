@@ -104,7 +104,7 @@ switch -CaseSensitive ($Runtime) {
     'codex' {
         $sheetRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
         $sheet = Join-Path $sheetRoot 'pstack-models.md'
-        $context = 'session-start-context.md'
+        $context = 'session-start-codex.md'
     }
     'muse' {
         # A Linux Muse under WSL can reach powershell.exe through interop, and

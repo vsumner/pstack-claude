@@ -12,6 +12,7 @@ import { MUSE_HOOKS, SESSION_START_STATUS, sheetReadersIn } from "../tools/runti
 import { roleCases, sessionHookValues, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
 
 const pluginRoot = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
+const codexMandate = readFileSync(join(pluginRoot, "hooks/session-start-codex.md"), "utf8");
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
 const minimaxMandate = readFileSync(join(pluginRoot, "hooks/session-start-minimax.md"), "utf8");
 const agyMandate = readFileSync(join(pluginRoot, "hooks/session-start-agy.md"), "utf8");
@@ -234,6 +235,13 @@ describe("SessionStart hook", () => {
     expect(sessionStart.copilot.matcher).toBe("startup|resume|clear|compact");
   });
 
+  test("Codex distinguishes runtime diagnosis from design history at startup", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("read-only runtime diagnosis");
+    expect(out).toContain("poteto-mode/playbooks/investigation.md");
+    expect(out).toContain("Reserve `pstack:why` for design rationale or history");
+  });
+
   // Codex shows a hook without a statusMessage under a generic label when it
   // asks the user to trust it.
   test("names the hook for Claude Code and Codex", () => {
@@ -243,6 +251,7 @@ describe("SessionStart hook", () => {
 
   test.each([
     ["Claude Code", mandate],
+    ["Codex", codexMandate],
     ["MiniMax Code", minimaxMandate],
     ["Antigravity", agyMandate, /`([a-z0-9-]+)`/g],
   ])("the %s mandate names only skills that exist", (_, text, pattern = /(?:pstack:|`\/)([a-z0-9-]+)/g) => {
@@ -277,7 +286,7 @@ describe("SessionStart hook", () => {
     // Copilot wraps the mandate in JSON; the sheet cases name too few roles to
     // be a valid Copilot sheet, so every case that injects gets setup's note.
     const wrap = config.parse ?? (runtime.startsWith("copilot") ? (out) => context(out, ["sheet invalid", setupNote]) : (out) => out);
-    const injected = config.injected ?? (runtime.startsWith("minimax") ? minimaxMandate : mandate);
+    const injected = config.injected ?? ({ codex: codexMandate, minimax: minimaxMandate }[runtime.split(" ")[0]] ?? mandate);
     const expected = (off, sheet) => config.injectedFor?.(sheet, off) ?? (off ? "" : injected);
     describe(runtime, () => {
       test("injects the mandate when no sheet exists", () => {
@@ -540,7 +549,7 @@ describe("Copilot SessionStart context", () => {
       mkdirSync(join(home, ".copilot"));
       writeFileSync(join(home, ".copilot", "pstack-models.md"), "session hook: off\n");
       expect(run("claude")).toBe(mandate);
-      expect(run("codex")).toBe(mandate);
+      expect(run("codex")).toBe(codexMandate);
       expect(run("copilot")).toBe("");
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -558,7 +567,7 @@ describe("Codex SessionStart without CLAUDE_PLUGIN_ROOT", () => {
     const copy = (dir) => {
       const root = join(tmp, "plugin cache", dir);
       for (const sub of ["hooks", "skills/setup-pstack/scripts"]) cpSync(join(pluginRoot, sub), join(root, sub), { recursive: true });
-      writeFileSync(join(root, "hooks/session-start-context.md"), `mandate from ${dir}\n`);
+      writeFileSync(join(root, "hooks/session-start-codex.md"), `mandate from ${dir}\n`);
       return root;
     };
     mkdirSync(join(tmp, "project dir"), { recursive: true });
@@ -921,7 +930,7 @@ describe("Orca seats pointer", () => {
     ["without the line", "claude", "default effort: high\n", { ORCA_TERMINAL_HANDLE: "term-1" }, mandate],
     ["with no seat on the line", "claude", "orca seats:   \n", { ORCA_TERMINAL_HANDLE: "term-1" }, mandate],
     ["with the line indented", "claude", "  orca seats: codex\n", { ORCA_TERMINAL_HANDLE: "term-1" }, mandate],
-    ["on Codex", "codex", "orca seats: claude\n", { ORCA_TERMINAL_HANDLE: "term-1" }, mandate],
+    ["on Codex", "codex", "orca seats: claude\n", { ORCA_TERMINAL_HANDLE: "term-1" }, codexMandate],
     ["with the session hook off", "claude", "orca seats: codex\nsession hook: off\n", { ORCA_TERMINAL_HANDLE: "term-1" }, ""],
   ])("adds no pointer %s", (_, runtime, sheet, orcaEnv, out) => {
     expect(runHook(runtime, sheet, undefined, orcaEnv)).toEqual({ status: 0, out, err: "" });

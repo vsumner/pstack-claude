@@ -164,6 +164,11 @@ if [ "$runtime" = minimax ]; then
   exit 0
 fi
 
+if [ "$runtime" = codex ]; then
+  cat "${CLAUDE_PLUGIN_ROOT}/hooks/session-start-codex.md"
+  exit 0
+fi
+
 cat "${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
 
 # Orca sets ORCA_TERMINAL_HANDLE in its terminals and ORCA_STRUCTURED_SESSION in

@@ -984,6 +984,7 @@ export function claudeAgents(root) {
 const requiredHookMandateCopies = [
   "kimi-instructions.md",
   "session-start-agy.md",
+  "session-start-codex.md",
   "session-start-minimax.md",
   "session-start-muse.md",
   "session-start-opencode.md",
