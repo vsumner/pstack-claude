@@ -242,6 +242,14 @@ describe("SessionStart hook", () => {
     expect(out).toContain("Reserve `pstack:why` for design rationale or history");
   });
 
+  test("Codex scopes standalone review reads while retaining verification and review gates", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("standalone read-only review");
+    expect(out).toContain("start with the requested diff");
+    expect(out).toContain("Reproduce consequential findings when feasible");
+    expect(out).toContain("Keep all required checks and independent review gates");
+  });
+
   // Codex shows a hook without a statusMessage under a generic label when it
   // asks the user to trust it.
   test("names the hook for Claude Code and Codex", () => {

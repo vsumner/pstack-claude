@@ -11,6 +11,8 @@ It routes to the right pstack skill from there. For smaller tasks, such as a con
 
 On Codex, start read-only runtime diagnosis with `poteto-mode/playbooks/investigation.md`, even for “why” questions. Reserve `pstack:why` for design rationale or history.
 
+On Codex, for a standalone read-only review, start with the requested diff. Load additional skills only for a concrete finding or a required check. Reproduce consequential findings when feasible and flag unverified claims. Keep all required checks and independent review gates.
+
 When the intent is already specific, enter that skill directly: `pstack:tdd`, `pstack:architect`, `pstack:how`, `pstack:why`, `pstack:arena`, `pstack:interrogate`.
 
 User instructions (CLAUDE.md, AGENTS.md, direct requests) take precedence. Other session-start mandates, such as superpowers, still apply. Their skill checks run as before, and when a task meets the criteria above they route implementation through poteto-mode.
