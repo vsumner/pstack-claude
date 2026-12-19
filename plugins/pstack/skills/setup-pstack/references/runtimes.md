@@ -33,7 +33,7 @@ Skip steps 1 through 8. To confirm installation, run `freehand skills` and look 
 
 - **Steps 1–3 (detect and confirm).** Prefer `list_agent_models` where available. Skip Claude-specific ID rewrites and preserve unrelated sheet lines. Keep saved choices, including entries missing from the current catalog, until the user chooses a replacement. Start new roles with native inheritance. The examples in the mapping are suggestions only. For `session`, use native inheritance when it preserves the requested effort. When an override needs an explicit level and the current level is unavailable, ask for the missing choice.
 - **Step 4 (session hook).** The plugin's `SessionStart` hook injects the mandate as on Claude Code, after the user trusts plugin hooks through `/hooks`.
-- **Step 5 (validate).** Validate each effective effort against the selected model and spawn schema, including every panel seat. Preserve unsupported saved values and flag the affected roles before dispatch.
+- **Step 5 (validate).** Validate each effective effort against the selected model and spawn schema, including every panel seat. Treat `persistent` separately from the effort ladder. Never apply it to all roles by default. Preserve unsupported saved values and flag the affected roles before dispatch.
 - **Step 7 (wire it in).** Leave global `AGENTS.md` unchanged. The Codex mapping reads the model rows and the `default effort` line from the sheet when a workflow dispatches a role, and the plugin hook reads the `session hook` line from the sheet, so nothing is pasted.
 
 ## GitHub Copilot

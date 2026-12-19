@@ -154,6 +154,15 @@ test("reads the active turn from the exact thread, ignoring newer unrelated logs
   expect(run()).toEqual({ status: 0, value: { effort: "high" } });
 });
 
+test("reports persistent only for the active turn and observes a return to ordinary effort", () => {
+  const { write, run } = fixture();
+  const first = meta() + start("first") + context("first", "persistent");
+  write(first);
+  expect(run().value).toEqual({ effort: "persistent" });
+  write(first + complete("first") + start("next") + context("next", "medium"));
+  expect(run().value).toEqual({ effort: "medium" });
+});
+
 test("a late abort for another turn leaves the current choice alone", () => {
   const { write, run } = fixture();
   write(meta() + start("current") + context("current", "ultra") + abort("old"));

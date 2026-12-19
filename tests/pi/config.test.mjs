@@ -45,6 +45,10 @@ test.each(["minimax", "minimax-cn"])("MiniMax aliases stay on %s across Pi catal
 test.each(["openai", "openai-codex"])("OpenAI aliases prefer the 6.2 model in %s when its catalog lists it", (provider) => {
   const settings = defaultSettings(() => 0);
   const parent = `${provider}/parent`;
+  const both = { find: (p, id) => p === provider && ["gpt-6.2-astra", "gpt-6.3-astra"].includes(id) ? { id } : undefined };
+  expect(resolveModel("fable", settings, undefined, parent, both)).toBe(`${provider}/gpt-6.2-astra`);
+  const selected = parseSheet(`pi models: fable=${provider}/gpt-6.3-astra`);
+  expect(resolveModel("fable", settings, selected, parent, both)).toBe(`${provider}/gpt-6.3-astra`);
   for (const [alias, preferred, fallback] of [
     ["opus", "gpt-6.2-sol", "gpt-6.1-sol"], ["sonnet", "gpt-6.2-sol", "gpt-6.1-sol"], ["fable", "gpt-6.2-astra", "gpt-6-astra"],
   ]) {

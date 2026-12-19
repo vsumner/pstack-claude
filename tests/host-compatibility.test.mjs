@@ -76,3 +76,15 @@ test("reflection copies use host roots and protect pinned installs", () => {
   }
   expect(pi).toContain("name collision keeps the project skill over the personal one");
 });
+
+test("Persistent mode stays opt-in and separate from scheduled wake-ups", () => {
+  const mapping = read("poteto-mode/references/codex-tools.md");
+  expect(mapping).toContain("gpt-6.3-astra");
+  expect(mapping).toContain("Never enable it automatically");
+  expect(mapping).toContain("copy it into a worker override just because the parent uses it");
+  expect(mapping).toContain("Persistent mode alone on a supported Codex model | unable |");
+  expect(mapping).toContain("interactive CLI with legacy goal tools");
+  for (const playbook of ["autonomous-run", "babysit", "orchestrate", "autopilot-full"]) {
+    expect(read(`poteto-mode/playbooks/${playbook}.md`)).toContain("codex-tools.md#persistent-mode");
+  }
+});

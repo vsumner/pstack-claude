@@ -8,10 +8,12 @@ const PI_PACKAGE = { skills: SKILLS, extensions: `${PLUGIN}/pi/index.ts` };
 // so every table maps exactly the available aliases to that provider's models.
 function checkPiModels(pi, { raw, fail, isObject }) {
   for (const key of Object.keys(pi)) {
-    if (key !== "fallback" && key !== "models" && key !== "minimaxFlagship") fail(`pi names "${key}"; its keys are "fallback", "models" and "minimaxFlagship"`);
+    if (key !== "fallback" && key !== "models" && key !== "openaiFlagship" && key !== "minimaxFlagship") fail(`pi names "${key}"; its keys are "fallback", "models", "openaiFlagship" and "minimaxFlagship"`);
   }
-  if (pi.minimaxFlagship !== undefined && (typeof pi.minimaxFlagship !== "string" || !/^[^/\s]+$/.test(pi.minimaxFlagship))) {
-    fail("pi.minimaxFlagship must be a bare MiniMax model ID");
+  for (const [key, provider] of [["openaiFlagship", "OpenAI"], ["minimaxFlagship", "MiniMax"]]) {
+    if (pi[key] !== undefined && (typeof pi[key] !== "string" || !/^[^/\s]+$/.test(pi[key]))) {
+      fail(`pi.${key} must be a bare ${provider} model ID`);
+    }
   }
   if (!isObject(pi.models)) fail('pi needs a "models" object');
   if (!Object.hasOwn(pi.models, pi.fallback)) fail(`pi.fallback "${pi.fallback}" is not a provider in pi.models`);
@@ -42,7 +44,7 @@ export function piModelNamesSection(models) {
     `comes from. Other providers use the ${code(fallback)} column.\n\n` +
     table +
     `\n\nOn the two OpenAI providers, Pi first looks for the Codex default (${code(models.codex.default)} for ${code(models.tiers.default)}), ` +
-    `worker (${code(models.codex.worker)} for ${code(models.tiers.worker)}), or strongest model (${code(models.codex.strongest)} for ${code(models.tiers.strongest)}) ` +
+    `worker (${code(models.codex.worker)} for ${code(models.tiers.worker)}), or Pi’s strongest model (${code(models.pi.openaiFlagship ?? models.codex.strongest)} for ${code(models.tiers.strongest)}) ` +
     "in the session's model registry. When that model is absent, Pi uses the ID in the table." +
     (minimaxFlagship ? ` For the strongest alias (${code(models.tiers.strongest)}), both MiniMax providers use ${code(minimaxFlagship)} when the session's model registry lists it, and the ID in the table otherwise.` : "") +
     "\n\nPi warns that Anthropic bills Claude used through Pi per token, as extra usage, even on a Claude subscription. " +

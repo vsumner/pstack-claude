@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const levels = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
+const levels = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"]);
 
 export async function activeEffort(stream, threadId) {
   let rest = "";

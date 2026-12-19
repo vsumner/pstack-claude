@@ -86,7 +86,7 @@ const rules = [
     source: "#658 an interactive Codex CLI session keeps unattended work going with an active goal",
     file: "poteto-mode/references/codex-tools.md",
     phrase:
-      "In an interactive Codex CLI session, that wake-up is an active goal. Create one with `create_goal` for the exit condition, and mark it `complete` with `update_goal` once the condition holds.",
+      "In an interactive CLI with legacy goal tools, that wake-up is an active goal. Create one with `create_goal` for the exit condition, and mark it `complete` with `update_goal` once the condition holds.",
   },
   {
     source: "#658 a Codex goal turn waits with commands that need no approval",

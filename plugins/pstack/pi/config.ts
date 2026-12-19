@@ -151,7 +151,7 @@ const modelsConfig = Type.Object({
   codex: Type.Optional(singleModelTiers),
   available: Type.Array(Type.String()),
   efforts: Type.Array(Type.String()),
-  pi: Type.Object({ fallback: Type.String(), minimaxFlagship: Type.Optional(Type.String()), models: Type.Record(Type.String(), Type.Record(Type.String(), Type.String())) }),
+  pi: Type.Object({ fallback: Type.String(), openaiFlagship: Type.Optional(Type.String()), minimaxFlagship: Type.Optional(Type.String()), models: Type.Record(Type.String(), Type.Record(Type.String(), Type.String())) }),
 });
 
 function readModels(modelsFile: string): Static<typeof modelsConfig> {
@@ -192,7 +192,8 @@ export function resolveModel(
   if (override) return override;
   if (provider === "openai" || provider === "openai-codex") {
     const tier = (["default", "strongest", "worker"] as const).find((name) => models.tiers?.[name] === requested);
-    const preferred = tier && models.codex?.[tier];
+    // Pi's strongest alias stays independent of Codex recommendation changes.
+    const preferred = tier === "strongest" ? models.pi.openaiFlagship ?? models.codex?.strongest : tier && models.codex?.[tier];
     if (preferred && registry.find(provider, preferred)) return `${provider}/${preferred}`;
   }
   if ((provider === "minimax" || provider === "minimax-cn") && requested === models.tiers?.strongest) {

@@ -54,7 +54,7 @@ const PROBES = {
     // and gives its code-mode tools, and one it does not know, which falls
     // back to its default metadata and the classic tools.
     variants: Object.fromEntries(
-      ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna", "unlisted-model"].map((model) => [model, { model }]),
+      ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna", "unlisted-model"].map((model) => [model, { model }]),
     ),
     setup({ bin, root, port, variant }) {
       const codexHome = join(root, "codex-home");
