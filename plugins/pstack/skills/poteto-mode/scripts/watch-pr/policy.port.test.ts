@@ -1869,6 +1869,25 @@ describe("cancel-in-progress edge cases (#718)", () => {
     });
   });
 
+  it("keeps cancellation timers separate by PR, head and attempt", () => {
+    let now = 0;
+    const confirm = cancelConfirmer({ now: () => now });
+    const head = { context: context(1), headRefOid: "A" };
+    const id = "unfollowed:100:1";
+    confirm.observe(head, new Set([id]));
+    now = CANCEL_CONFIRM_SECONDS;
+    expect(confirm.isActive(head, "unfollowed:100:2")).toBe(false);
+    for (const other of [
+      { ...head, context: context(2) },
+      { ...head, headRefOid: "B" },
+    ]) {
+      expect(confirm.isActive(other, id)).toBe(false);
+      expect(confirm.isConfirmed(other, id)).toBe(false);
+    }
+    expect(confirm.isActive(head, id)).toBe(true);
+    expect(confirm.isConfirmed(head, id)).toBe(true);
+  });
+
   it("tracks cancel confirmation per run attempt, clears runs when followed, and resets when the head changes", () => {
     let now = 0;
     const confirm = cancelConfirmer({ now: () => now });

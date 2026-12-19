@@ -163,9 +163,9 @@ test("reports persistent only for the active turn and observes a return to ordin
   expect(run().value).toEqual({ effort: "medium" });
 });
 
-test("a late abort for another turn leaves the current choice alone", () => {
+test("a late abort or completion for another turn leaves the current choice alone", () => {
   const { write, run } = fixture();
-  write(meta() + start("current") + context("current", "ultra") + abort("old"));
+  write(meta() + start("current") + context("current", "ultra") + abort("old") + complete("old"));
   expect(run().value).toEqual({ effort: "ultra" });
 });
 

@@ -118,6 +118,24 @@ describe("pending merge cancellation", () => {
     });
   }
 
+  it("rejects a closed saved record even if the PR has since reopened", async () => {
+    const f = fixture({ autoMerge: true, queueEntryId: null });
+    const result = await cancelPending(f.service, {
+      ...f.read(),
+      state: "CLOSED",
+    });
+    expect(result.kind).toBe("not-open");
+    expect(f.mutations).toEqual([]);
+  });
+
+  it("reports a queue entry that remains after dequeue", async () => {
+    const f = fixture({ autoMerge: false, queueEntryId: "queue-id" });
+    f.service.dequeue = async () => {};
+    expect((await cancelPending(f.service, f.read())).kind).toBe(
+      "still-pending"
+    );
+  });
+
   it("stops if the base moves during cancellation without dequeuing the changed PR", async () => {
     const f = fixture({ autoMerge: true, queueEntryId: "queue-id" });
     const expected = f.read();
