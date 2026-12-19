@@ -7,7 +7,7 @@ import { defaultSettings, parseSheet, resolveModel } from "../plugins/pstack/pi/
 import { activeEffort } from "../plugins/pstack/skills/poteto-mode/scripts/codex-session-effort.mjs";
 import { openStore } from "../plugins/pstack/skills/poteto-mode/scripts/orch/store.ts";
 import { WatchDeadline } from "../plugins/pstack/skills/poteto-mode/scripts/watch-pr/deadline.ts";
-import { noChecksConfirmer } from "../plugins/pstack/skills/poteto-mode/scripts/watch-pr/policy.ts";
+import { CANCEL_CONFIRM_SECONDS, cancelConfirmer, noChecksConfirmer } from "../plugins/pstack/skills/poteto-mode/scripts/watch-pr/policy.ts";
 
 // Keep native test dependencies outside the installable Pi package.
 const dev = createRequire(new URL("../plugins/package.json", import.meta.url));
@@ -17,7 +17,8 @@ const settings = { seed: 1234, database: hegel.Database.disabled, testCases: 100
 
 test("only a live turn can supply Codex effort, regardless of log chunk boundaries", async () => {
   await hegel.testAsync(async (tc) => {
-    const events = tc.draw(g.arrays(g.sampledFrom(["start", "context", "stale", "complete", "abort"]), { maxSize: 20 }));
+    const kinds = ["start", "context", "stale", "complete", "abort", "abortOther", "abortUnknown"];
+    const events = tc.draw(g.arrays(g.sampledFrom(kinds), { maxSize: 20 }));
     const rows = [{ type: "session_meta", payload: { id: "thread" } }];
     let turn = 0;
     let active = false;
@@ -33,8 +34,10 @@ test("only a live turn can supply Codex effort, regardless of log chunk boundari
         rows.push({ type: "turn_context", payload: { turn_id: String(id), effort } });
         if (active && event === "context") expected = effort;
       } else {
-        const type = event === "abort" ? "turn_aborted" : "task_complete";
-        rows.push({ type: "event_msg", payload: { type, turn_id: String(turn) } });
+        const type = event === "complete" ? "task_complete" : "turn_aborted";
+        const id = event === "abortOther" ? turn - 1 : turn;
+        rows.push({ type: "event_msg", payload: { type, turn_id: event === "abortUnknown" ? undefined : String(id) } });
+        if (event === "abortOther") continue;
         active = false;
         expected = null;
       }
@@ -83,6 +86,32 @@ test("fractional deadlines expire monotonically and a changed head restarts conf
     expect(confirm(head("A"))).toBe(elapsed >= 60000);
     expect(confirm(head("B"))).toBe(false);
     expect(confirm(head("A"))).toBe(false);
+  }, settings);
+});
+
+test("only a continuously observed cancellation on the same head and attempt can time out", () => {
+  hegel.test((tc) => {
+    let now = 0;
+    const confirm = cancelConfirmer({ now: () => now });
+    const head = { context: { number: 1 }, headRefOid: "A" };
+    const first = "unfollowed:42:1";
+    const retry = "unfollowed:42:2";
+    const interval = g.integers({ minValue: 0, maxValue: 30 });
+    confirm.observe(head, new Set([first]));
+    now += tc.draw(interval);
+    const retryStart = now;
+    confirm.observe(head, new Set([first, retry]));
+    now += tc.draw(interval);
+    expect(confirm.isConfirmed(head, first)).toBe(now >= CANCEL_CONFIRM_SECONDS);
+    expect(confirm.isConfirmed(head, retry)).toBe(now - retryStart >= CANCEL_CONFIRM_SECONDS);
+    confirm.observe(head, new Set([retry]));
+    expect(confirm.isConfirmed(head, first)).toBe(false);
+    confirm.observe(head, new Set([first, retry]));
+    expect(confirm.isConfirmed(head, first)).toBe(false);
+    expect(confirm.isConfirmed(head, retry)).toBe(now - retryStart >= CANCEL_CONFIRM_SECONDS);
+    const next = { ...head, headRefOid: "B" };
+    confirm.observe(next, new Set([retry]));
+    expect(confirm.isConfirmed(next, retry)).toBe(false);
   }, settings);
 });
 
