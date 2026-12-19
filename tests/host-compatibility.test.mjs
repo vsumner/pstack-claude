@@ -106,3 +106,14 @@ test("routine changes stay local while mandatory reviews and isolated writes rem
   expect(read("poteto-mode/playbooks/bug-fix.md")).toContain("require an independent correctness reviewer");
   expect(read("poteto-mode/playbooks/feature.md")).toContain("Give every file-writing delegate its own worktree");
 });
+
+test("simple lookups stay read-only and reviews keep their evidence requirements", () => {
+  const steps = read("poteto-mode/playbooks/investigation.md");
+  expect(steps).toContain("read-only");
+  expect(steps).toContain("cite the source");
+  expect(steps).not.toMatch(/throughput checkpoint|Overview \/ Key Concepts/);
+  const mode = read("poteto-mode/SKILL.md");
+  expect(mode).toContain("For a single read-only lookup, skip task tracking");
+  expect(mode).toContain("Reproduce consequential review findings");
+  expect(mode).toContain("Keep required independent reviews even on small changes");
+});
