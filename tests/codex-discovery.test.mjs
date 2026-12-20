@@ -176,8 +176,19 @@ test.skipIf(!binary && !required)("installed Codex discovers this checkout and p
     const hooks = await client.request("hooks/list", { cwds: [cwd] });
     expect(hooks.data.flatMap((entry) => entry.errors ?? [])).toEqual([]);
     const ownHooks = hooks.data.flatMap((entry) => entry.hooks).filter((entry) => entry.pluginId === "pstack@pstack-claude");
-    expect(ownHooks.length).toBeGreaterThan(0);
-    for (const hook of ownHooks) expect(hook.trustStatus).toBe("untrusted");
+    expect(ownHooks).toHaveLength(1);
+    const [hook] = ownHooks;
+    expect(hook).toMatchObject({
+      key: "pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0",
+      eventName: "sessionStart",
+      matcher: "startup|resume|clear|compact|fork",
+      enabled: true,
+      trustStatus: "untrusted",
+    });
+    const expectedCommand = process.platform === "win32"
+      ? 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + cached + '/hooks/session-start.ps1" codex'
+      : '"' + cached + '/hooks/session-start.sh" codex';
+    expect(hook.command.replaceAll("\\", "/")).toBe(expectedCommand.replaceAll("\\", "/"));
     console.log(`Codex ${version}: ${own.length} plugin skills, portable/ancestor/symlink paths and duplicate-name entries; hooks untrusted; distinct setup-pstack-local selects the approved local path. No thread or turn started.`);
     await closeDiscovery(proc, root); proc = undefined;
     command("plugin", "remove", "pstack@pstack-claude", "--json");
