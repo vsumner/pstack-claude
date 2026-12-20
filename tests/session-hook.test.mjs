@@ -240,6 +240,16 @@ describe("SessionStart hook", () => {
     expect(sessionStart.copilot.matcher).toBe("startup|resume|clear|compact");
   });
 
+  test("Codex defaults to native implementation and keeps Pstack gates", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("Use native Codex for implementation by default");
+    expect(out).not.toContain("it touches more than one file");
+    expect(out).toContain("Use `pstack:poteto-mode` when requested or required");
+    expect(out).toContain("Require independent correctness review");
+    expect(out).toContain("keep the gate closed");
+    expect(out).toContain("Opening a PR and Shipping");
+  });
+
   test("Codex distinguishes runtime diagnosis from design history at startup", () => {
     const { out } = runHook("codex", null);
     expect(out).toContain("read-only runtime diagnosis");
