@@ -7,7 +7,9 @@ on:
   workflow_dispatch:
 
 permissions: {}
-concurrency: pstack-weekly-upstream
+concurrency:
+  group: pstack-weekly-upstream
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -15,8 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # Publish the new upstream branch.
+      pull-requests: write # Open the draft for human review.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
