@@ -43,6 +43,13 @@ jobs:
         id: install-pi
         run: bun install --frozen-lockfile
         working-directory: plugins
+      - name: Install Codex for native discovery
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 --fail --location --output codex.tar.gz \
+            https://github.com/openai/codex/releases/download/rust-v0.179.0/codex-x86_64-unknown-linux-musl.tar.gz
+          echo "8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74  codex.tar.gz" | sha256sum --check
+          tar -xzf codex.tar.gz codex-x86_64-unknown-linux-musl
       - name: Check generated files and plugin invariants
         run: bun tools/generate.mjs --check
       # A pull request adds a changes/ fragment and leaves VERSION and the
@@ -69,6 +76,8 @@ jobs:
         env:
           PI_PACKAGE_DIR: ${{ github.workspace }}/plugins/node_modules/@earendil-works/pi-coding-agent
           PSTACK_TEST_HELPER_BOOTSTRAP: "1"
+          PSTACK_CODEX_BINARY: ${{ runner.temp }}/codex-x86_64-unknown-linux-musl
+          PSTACK_CODEX_REQUIRE_DISCOVERY: "1"
 
   pi-tests:
     name: Pi extension tests

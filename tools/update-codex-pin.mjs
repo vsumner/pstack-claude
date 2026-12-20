@@ -1,8 +1,8 @@
 // Bun, macOS. Run locally to stage a checkout. Only an interactive invocation can activate it.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { strict as assert } from "node:assert";
 
@@ -78,8 +78,28 @@ function preparePin(repo, sha, stage) {
   return true;
 }
 
+export function verifyCatalog(catalog, source, cached, previous = new Map()) {
+  const roots = [source, cached].map(dir => realpathSync(dir) + sep);
+  for (const error of catalog.errors) {
+    if (roots.some(root => error.path.startsWith(root))) throw new Error(error.path + ": " + error.message);
+  }
+  const expected = readdirSync(join(source, "skills"), { withFileTypes: true })
+    .filter(entry => entry.isDirectory()).map(entry => "pstack:" + entry.name).sort();
+  const skills = catalog.skills.filter(skill => skill.pluginId === id);
+  assert.deepEqual(skills.map(skill => skill.name).sort(), expected, "Unexpected pstack skill catalog");
+  const enabled = new Map();
+  for (const skill of skills) {
+    const file = join(cached, "skills", skill.name.slice("pstack:".length), "SKILL.md");
+    assert.equal(realpathSync(skill.path), realpathSync(file), "Wrong path for " + skill.name);
+    if (previous.has(skill.name)) assert.equal(skill.enabled, previous.get(skill.name), "Setting changed for " + skill.name);
+    enabled.set(skill.name, skill.enabled);
+  }
+  assert(enabled.get("pstack:poteto-mode"), "Expected enabled pstack:poteto-mode");
+  return enabled;
+}
+
 // Read native discovery and trust without starting a thread or calling a model.
-async function inspect(root) {
+async function inspect(root, dir, previous) {
   const child = spawn("codex", ["app-server", "--listen", "stdio://"], {
     cwd: tmpdir(), env: { ...process.env, CODEX_HOME: root }, timeout: 30000, stdio: ["pipe", "pipe", "ignore"],
   });
@@ -101,11 +121,10 @@ async function inspect(root) {
     const cwds = [tmpdir()];
     const [catalog] = (await call(2, "skills/list", { cwds, forceReload: true })).data;
     const [hooks] = (await call(3, "hooks/list", { cwds })).data;
-    const skills = catalog.skills.filter(s => s.pluginId === id && s.enabled);
+    const enabled = verifyCatalog(catalog, plugin(dir), join(root, cache, "pstack", version(dir)), previous);
     const own = hooks.hooks.filter(h => h.pluginId === id);
-    assert(skills.some(s => s.name === "pstack:poteto-mode") && own.length === 1 &&
-      own[0].key === hookKey && own[0].enabled, "Unexpected pstack skills or hooks");
-    return own[0];
+    assert(own.length === 1 && own[0].key === hookKey && own[0].enabled, "Unexpected pstack hooks");
+    return { hook: own[0], enabled };
   } finally {
     child.stdin.end();
   }
@@ -127,7 +146,7 @@ async function activate(sha) {
   assert(preparePin(next, sha, false), "Plugin is already current");
   green(sha);
   const before = read(config);
-  const hook = await inspect(home);
+  const { hook, enabled } = await inspect(home, old);
   assert.equal(hook.trustStatus, "trusted", "Review existing routing trust first");
   const source = 'source = "' + old + '"';
   assert.equal(before.split(source).length, 2);
@@ -143,7 +162,7 @@ async function activate(sha) {
       cwd: tmpdir(), env: { ...process.env, CODEX_HOME: stage }, timeout: 60000,
     });
     verifyCache(stage, next);
-    const candidate = await inspect(stage);
+    const { hook: candidate, enabled: stagedSkills } = await inspect(stage, next, enabled);
     const [command, content] = hook.currentHash.split("/");
     const [nextCommand, nextContent] = candidate.currentHash.split("/");
     assert(command === nextCommand && content && nextContent, "Routing command changed. Review manually.");
@@ -160,7 +179,7 @@ async function activate(sha) {
       updated = updated.replace(field, 'trusted_content_hash = "' + nextContent + '"');
       writeFileSync(staged, updated);
     }
-    const approved = await inspect(stage);
+    const { hook: approved } = await inspect(stage, next, stagedSkills);
     assert(approved.trustStatus === "trusted" && approved.currentHash === candidate.currentHash);
     assert(read(staged) === updated && read(config) === before, "Codex settings changed during review");
     snapshot(next, sha);
@@ -172,7 +191,7 @@ async function activate(sha) {
       renameSync(join(stage, cache), join(home, cache));
       renameSync(staged, config);
       verifyCache(home, next);
-      const active = await inspect(home);
+      const { hook: active } = await inspect(home, next, stagedSkills);
       assert(active.trustStatus === "trusted" && active.currentHash === approved.currentHash);
       assert(read(config) === updated, "Config changed during activation");
       console.log("Active", sha, "Backup", backup);

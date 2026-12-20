@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
+import { verifyCatalog } from "../tools/update-codex-pin.mjs";
 import { isolatedEnv } from "../tools/test-suites.mjs";
 
 const repo = join(import.meta.dir, "..");
@@ -162,6 +163,18 @@ test.skipIf(!binary && !required)("installed Codex discovers this checkout and p
       expect(entry.enabled).toBe(true);
       expect(realpathSync(entry.path)).toBe(realpathSync(join(cached, "skills", entry.name.slice("pstack:".length), "SKILL.md")));
     }
+    const enabled = verifyCatalog(group, plugin, cached);
+    const tdd = own.find(skill => skill.name === "pstack:tdd");
+    const others = own.filter(skill => skill !== tdd);
+    const check = (skills, errors = [], previous) => verifyCatalog({ skills, errors }, plugin, cached, previous);
+    expect(() => check(others)).toThrow("Unexpected pstack skill catalog");
+    expect(() => check([...own, tdd])).toThrow("Unexpected pstack skill catalog");
+    expect(() => check([...others, { ...tdd, path: others[0].path }])).toThrow("Wrong path");
+    expect(() => check(own, [{ path: tdd.path, message: "invalid skill" }])).toThrow("invalid skill");
+    const disabled = check([...others, { ...tdd, enabled: false }], [{ path: override, message: "unrelated" }]);
+    expect(disabled.get(tdd.name)).toBe(false);
+    expect(() => check(own, [], disabled)).toThrow("Setting changed");
+    expect(check(own, [], enabled)).toEqual(enabled);
     const local = all.filter((entry) => entry.name === "setup-pstack-local");
     expect(local).toHaveLength(1);
     expect(local[0].enabled).toBe(true);
@@ -176,8 +189,19 @@ test.skipIf(!binary && !required)("installed Codex discovers this checkout and p
     const hooks = await client.request("hooks/list", { cwds: [cwd] });
     expect(hooks.data.flatMap((entry) => entry.errors ?? [])).toEqual([]);
     const ownHooks = hooks.data.flatMap((entry) => entry.hooks).filter((entry) => entry.pluginId === "pstack@pstack-claude");
-    expect(ownHooks.length).toBeGreaterThan(0);
-    for (const hook of ownHooks) expect(hook.trustStatus).toBe("untrusted");
+    expect(ownHooks).toHaveLength(1);
+    const [hook] = ownHooks;
+    expect(hook).toMatchObject({
+      key: "pstack@pstack-claude:hooks/codex-hooks.json:session_start:0:0",
+      eventName: "sessionStart",
+      matcher: "startup|resume|clear|compact|fork",
+      enabled: true,
+      trustStatus: "untrusted",
+    });
+    const expectedCommand = process.platform === "win32"
+      ? 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + cached + '/hooks/session-start.ps1" codex'
+      : '"' + cached + '/hooks/session-start.sh" codex';
+    expect(hook.command.replaceAll("\\", "/")).toBe(expectedCommand.replaceAll("\\", "/"));
     console.log(`Codex ${version}: ${own.length} plugin skills, portable/ancestor/symlink paths and duplicate-name entries; hooks untrusted; distinct setup-pstack-local selects the approved local path. No thread or turn started.`);
     await closeDiscovery(proc, root); proc = undefined;
     command("plugin", "remove", "pstack@pstack-claude", "--json");
