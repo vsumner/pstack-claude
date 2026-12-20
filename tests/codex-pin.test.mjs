@@ -107,12 +107,27 @@ test.each([
   if (scenario === "command") expect(run.stdout).not.toContain("Type TRUST");
 }, 20000);
 
-test("rollback preserves concurrent edits after the config swap", () => {
-  const run = activate("active-edit");
+test.each([
+  ["a concurrent comment", undefined],
+  ["another hook with the same hash", '[hooks.state."other"]\ntrusted_content_hash = "new"\n'],
+])("rollback restores the pin and routing trust while preserving %s", (_, settings) => {
+  const run = activate("active-edit", settings);
   expect(run.status).toBe(1);
   expect(run.stderr).toContain("Config changed during activation");
   expect(run.cached).toBe("old");
-  expect(run.config).toContain("# concurrent edit");
+  expect(run.config).toBe(run.before + "# concurrent edit\n");
+}, 20000);
+
+test("rollback keeps concurrent model, effort, project and routing trust choices", () => {
+  const run = activate("settings-edit");
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain("Config changed during activation");
+  expect(run.cached).toBe("old");
+  const expected = run.before
+    .replace('model = "chosen"', 'model = "custom"')
+    .replace('model_reasoning_effort = "high"', 'model_reasoning_effort = "medium"')
+    .replace('trusted_content_hash = "old"', 'trusted_content_hash = "user-choice"');
+  expect(run.config).toBe(expected + '[projects."/work"]\ntrust_level = "trusted"\n');
 }, 20000);
 
 test("approved activation saves a recoverable backup and changes only the pin and routing trust", () => {
@@ -123,7 +138,7 @@ test("approved activation saves a recoverable backup and changes only the pin an
 }, 20000);
 
 // Each example runs the CLI with two real Git snapshots and a fresh home.
-test.each(["success", "discovery"])("pin %s preserves unrelated configuration byte for byte", scenario => {
+test.each(["success", "discovery", "active-edit"])("pin %s preserves unrelated configuration byte for byte", scenario => {
   hegel.test(tc => {
     const model = tc.draw(g.sampledFrom(["gpt-6.3-astra", "gpt-6.2-sol", "custom-model"]));
     const effort = tc.draw(g.sampledFrom(["low", "medium", "high", "xhigh"]));
@@ -142,8 +157,9 @@ test.each(["success", "discovery"])("pin %s preserves unrelated configuration by
     const run = activate(scenario, settings);
     const success = scenario === "success";
     expect(run.status, run.stderr).toBe(success ? 0 : 1);
-    if (!success) expect(run.stderr).toContain("Unexpected pstack skill catalog");
-    expect(run.config).toBe(success ? run.after : run.before);
+    if (scenario === "discovery") expect(run.stderr).toContain("Unexpected pstack skill catalog");
+    const edit = scenario === "active-edit" ? "# concurrent edit\n" : "";
+    expect(run.config).toBe(success ? run.after : run.before + edit);
     expect(run.cached).toBe(success ? "new" : "old");
   }, { seed: 1234, database: hegel.Database.disabled, testCases: 8 });
 }, 60000);

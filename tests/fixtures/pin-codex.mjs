@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Stand in for plugin installation and the two app-server discovery calls.
-import { appendFileSync, cpSync, readFileSync } from "node:fs";
+import { appendFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -34,6 +34,14 @@ for await (const line of createInterface({ input: process.stdin })) {
     if ((staged && trustStatus === "modified" && SCENARIO === "review-edit") ||
         (active && SCENARIO === "active-edit")) {
       appendFileSync(join(LIVE_HOME, "config.toml"), "# concurrent edit\n");
+    }
+    if (active && SCENARIO === "settings-edit") {
+      const file = join(LIVE_HOME, "config.toml");
+      const edited = readFileSync(file, "utf8")
+        .replace('model = "chosen"', 'model = "custom"')
+        .replace('model_reasoning_effort = "high"', 'model_reasoning_effort = "medium"')
+        .replace('trusted_content_hash = "new"', 'trusted_content_hash = "user-choice"');
+      writeFileSync(file, edited + '[projects."/work"]\ntrust_level = "trusted"\n');
     }
     const hook = { pluginId, key, enabled: true, command, currentHash: command + "/" + revision, trustStatus };
     result = { data: [{ hooks: [hook] }] };
