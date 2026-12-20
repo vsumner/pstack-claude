@@ -467,6 +467,7 @@ describe("open-pstack CLI", () => {
     const absolute = join(tmpdir(), "vibe-home");
     for (const [value, home, warned] of [
       ["relative/vibe", ".vibe", true],
+      ["~", ".", false],
       ["~/vibe", "vibe", false],
       ["~/.vibe", ".vibe", false],
       ["", ".vibe", false],

@@ -10,10 +10,14 @@ const setup = useWorld();
 afterEach(stopRecording);
 
 describe("session_shutdown leaves no timer armed", () => {
-  test("after a foreground agent that exited on its own", async () => {
+  test.each([
+    ["a normal run", "x", "completed"],
+    ["a command consumed before the run starts", "/hello there", "failed"],
+  ])("after a foreground agent exits following %s", async (_, prompt, status) => {
     const { pi, ctx } = setup();
     recordTimers();
-    await pi.call("agent", { description: "done", prompt: "x" }, ctx);
+    const result = await pi.call("agent", { description: "done", prompt }, ctx);
+    expect(result.details.status).toBe(status);
     await pi.emit("session_shutdown", { reason: "quit" }, ctx);
     expectNoneLeft();
   });

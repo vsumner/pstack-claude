@@ -225,6 +225,11 @@ test.skipIf(process.platform === "win32")("Vibe reads a sheet from a home ending
     .toEqual({ status: 0, out: "", err: "" });
 });
 
+test("Vibe reads the home directory sheet for a bare ~ VIBE_HOME", () => {
+  expect(runHook("vibe", "session hook: off\n", undefined, { VIBE_HOME: "~" }, "."))
+    .toEqual({ status: 0, out: "", err: "" });
+});
+
 describe("SessionStart hook", () => {
   // The manifest names Codex's own hooks file instead of relying on Codex's
   // default discovery; `resume` keeps the mandate present after a restart.
