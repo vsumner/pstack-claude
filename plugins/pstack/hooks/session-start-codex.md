@@ -1,19 +1,19 @@
 <EXTREMELY_IMPORTANT>
 You have pstack.
 
-Invoke the `pstack:poteto-mode` skill and follow its instructions when a task meets any of these:
+Use native Codex for implementation by default, including multi-file changes, debugging and performance fixes. Verify on the real artifact. For bugs, reproduce the failure and rerun the same check after the fix.
 
-- it touches more than one file, or changes a signature other files call
-- it involves a design or architecture choice
-- it is a bug whose cause is not yet known, or a performance issue
+For stateful changes, recheck the candidate in the same session. Probe the nearest failure, boundary and recovery paths. Verify unaffected behavior and add focused tests for gaps.
 
-It routes to the right pstack skill from there. For smaller tasks, such as a contained change to one file with an obvious test, a question, or a one-line edit, work directly and verify on the real artifact.
+For high-risk changes such as concurrent writes, migrations or access control, use an independent tester when authorized and available. Give them the task and original source without the proposed fix or session history. Run their tests against the original and changed versions. Independent tests never replace required review.
 
-On Codex, start read-only runtime diagnosis with `poteto-mode/playbooks/investigation.md`, even for “why” questions. Reserve `pstack:why` for design rationale or history.
+Use `pstack:poteto-mode` when requested or required by the project. For a specific skill request, enter that skill directly.
 
-On Codex, for a standalone read-only review, start with the requested diff. Load additional skills only for a concrete finding or a required check. Reproduce consequential findings when feasible and flag unverified claims. Keep all required checks and independent review gates.
+Keep the applicable Pstack playbook gates on native work. Run `pstack:architect` before crossing function boundaries unless the Bug fix playbook’s focused-fix exception applies. Always run it before changing interfaces, ownership, schemas, migrations, concurrency, transactions, deployment or routing contracts. Require independent correctness review for changes to security or data-integrity enforcement. If a required reviewer is unavailable, keep the gate closed. Follow the Opening a PR and Shipping playbooks for those operations.
 
-When the intent is already specific, enter that skill directly: `pstack:tdd`, `pstack:architect`, `pstack:how`, `pstack:why`, `pstack:arena`, `pstack:interrogate`.
+Start read-only runtime diagnosis with `poteto-mode/playbooks/investigation.md`, even for “why” questions. Reserve `pstack:why` for design rationale or history.
 
-User instructions (CLAUDE.md, AGENTS.md, direct requests) take precedence. Other session-start mandates, such as superpowers, still apply. Their skill checks run as before, and when a task meets the criteria above they route implementation through poteto-mode.
+For a standalone read-only review, start with the requested diff. Load additional skills only for a concrete finding or a required check. Reproduce consequential findings when feasible and flag unverified claims. Keep all required checks and independent review gates.
+
+User instructions (CLAUDE.md, AGENTS.md, direct requests) take precedence. Other session-start mandates, such as superpowers, still apply.
 </EXTREMELY_IMPORTANT>

@@ -982,10 +982,10 @@ export function claudeAgents(root) {
     });
 }
 
+// Codex owns its native implementation default and has no shared routing block.
 const requiredHookMandateCopies = [
   "kimi-instructions.md",
   "session-start-agy.md",
-  "session-start-codex.md",
   "session-start-minimax.md",
   "session-start-muse.md",
   "session-start-opencode.md",

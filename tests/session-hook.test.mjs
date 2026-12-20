@@ -240,6 +240,26 @@ describe("SessionStart hook", () => {
     expect(sessionStart.copilot.matcher).toBe("startup|resume|clear|compact");
   });
 
+  test("Codex defaults to native implementation and keeps Pstack gates", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("Use native Codex for implementation by default");
+    expect(out).not.toContain("it touches more than one file");
+    expect(out).toContain("Use `pstack:poteto-mode` when requested or required");
+    expect(out).toContain("Require independent correctness review");
+    expect(out).toContain("keep the gate closed");
+    expect(out).toContain("Opening a PR and Shipping");
+  });
+
+  test("Codex scopes extra verification to stateful and high-risk changes", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("For stateful changes, recheck the candidate in the same session");
+    expect(out).toContain("failure, boundary and recovery paths");
+    expect(out).toContain("For high-risk changes");
+    expect(out).toContain("independent tester when authorized and available");
+    expect(out).toContain("without the proposed fix or session history");
+    expect(out).toContain("Independent tests never replace required review");
+  });
+
   test("Codex distinguishes runtime diagnosis from design history at startup", () => {
     const { out } = runHook("codex", null);
     expect(out).toContain("read-only runtime diagnosis");
