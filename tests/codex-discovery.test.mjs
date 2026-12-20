@@ -2,7 +2,7 @@
 // execution, thread, model turn, real account or persistent user trust.
 import { expect, test } from "bun:test";
 import { execFileSync, spawn } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
@@ -162,6 +162,17 @@ test.skipIf(!binary && !required)("installed Codex discovers this checkout and p
     for (const entry of own) {
       expect(entry.enabled).toBe(true);
       expect(realpathSync(entry.path)).toBe(realpathSync(join(cached, "skills", entry.name.slice("pstack:".length), "SKILL.md")));
+    }
+    const presented = own.filter(entry => entry.interface?.displayName);
+    expect(presented).toHaveLength(6);
+    for (const entry of presented) {
+      const path = join(dirname(entry.path), "agents/openai.yaml");
+      const ui = Bun.YAML.parse(readFileSync(path, "utf8")).interface;
+      expect(entry.interface).toMatchObject({
+        displayName: ui.display_name,
+        shortDescription: ui.short_description,
+        defaultPrompt: ui.default_prompt,
+      });
     }
     const enabled = verifyCatalog(group, plugin, cached);
     const tdd = own.find(skill => skill.name === "pstack:tdd");

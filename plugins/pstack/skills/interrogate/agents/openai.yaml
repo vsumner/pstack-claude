@@ -1,0 +1,4 @@
+interface:
+  display_name: "Challenge a design"
+  short_description: "Test assumptions and reproduce failure cases"
+  default_prompt: "Use $pstack:interrogate to challenge this design and show evidence for each finding."

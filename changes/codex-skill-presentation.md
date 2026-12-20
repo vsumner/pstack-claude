@@ -1,0 +1,1 @@
+Codex now shows display names, short descriptions and starter prompts for Pstack, Configure Pstack, Explore designs, Challenge a design, Compare implementations and Test-driven development. Skill names and invocation policies stay the same.

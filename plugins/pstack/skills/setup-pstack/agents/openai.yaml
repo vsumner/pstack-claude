@@ -1,0 +1,4 @@
+interface:
+  display_name: "Configure Pstack"
+  short_description: "Review model, effort and routing preferences"
+  default_prompt: "Use $pstack:setup-pstack to review my settings and ask before changing them."

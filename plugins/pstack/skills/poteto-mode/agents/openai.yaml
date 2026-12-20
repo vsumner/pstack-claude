@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pstack"
+  short_description: "Plan, implement and verify a change"
+  default_prompt: "Use $pstack:poteto-mode to work through this change and verify the result."

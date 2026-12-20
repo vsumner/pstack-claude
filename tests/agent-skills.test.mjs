@@ -353,7 +353,7 @@ describe("shared Agent Skills tree", () => {
     }
   });
 
-  test("the plan writes Codex no-implicit-invocation metadata for every principle leaf and no other skill", () => {
+  test("Codex presentation leaves invocation policy exclusive to principle skills", () => {
     const { files } = plan(repoRoot);
     const skills = agentSkills(skillsDir);
     expect(skills.filter(({ name }) => name.startsWith("principle-")).length).toBeGreaterThan(0);
@@ -372,14 +372,19 @@ describe("shared Agent Skills tree", () => {
       )
       .filter((name) => !readFileSync(join(skillsDir, name, "SKILL.md"), "utf8").includes(preamble));
     expect(unreached).toEqual([]);
+    const presented = [];
     for (const { name } of skills) {
       const metadata = files[`plugins/pstack/skills/${name}/agents/openai.yaml`];
       if (name.startsWith("principle-")) {
         expect(Bun.YAML.parse(metadata).policy.allow_implicit_invocation).toBe(false);
-      } else {
-        expect(metadata).toBeUndefined();
+      } else if (metadata !== undefined) {
+        const ui = Bun.YAML.parse(metadata);
+        expect(Object.keys(ui)).toEqual(["interface"]);
+        expect(ui.interface.default_prompt).toContain(`$pstack:${name} `);
+        presented.push(name);
       }
     }
+    expect(presented.sort()).toEqual(["architect", "arena", "interrogate", "poteto-mode", "setup-pstack", "tdd"]);
   });
 
   test("linked skills keep their own resources and sibling principle leaves", () => {
