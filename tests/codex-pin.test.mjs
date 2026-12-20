@@ -1,10 +1,14 @@
 import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isolatedEnv } from "../tools/test-suites.mjs";
 
+const dev = createRequire(new URL("../plugins/package.json", import.meta.url));
+const hegel = dev("@hegeldev/hegel");
+const g = dev("@hegeldev/hegel/generators");
 const updater = join(import.meta.dir, "../tools/update-codex-pin.mjs");
 const read = path => readFileSync(path, "utf8");
 
@@ -117,3 +121,29 @@ test("approved activation saves a recoverable backup and changes only the pin an
   expect(run.cached).toBe("new");
   expect(run.config).toBe(run.after);
 }, 20000);
+
+// Each example runs the CLI with two real Git snapshots and a fresh home.
+test.each(["success", "discovery"])("pin %s preserves unrelated configuration byte for byte", scenario => {
+  hegel.test(tc => {
+    const model = tc.draw(g.sampledFrom(["gpt-6.3-astra", "gpt-6.2-sol", "custom-model"]));
+    const effort = tc.draw(g.sampledFrom(["low", "medium", "high", "xhigh"]));
+    const marker = tc.draw(g.integers({ minValue: 1, maxValue: 999999 }));
+    const newline = tc.draw(g.sampledFrom(["\n", "\r\n"]));
+    const settings = [
+      `model = "${model}" # keep ${marker}`,
+      `model_reasoning_effort = "${effort}"`,
+      "",
+      `[projects."/work/project-${marker}"]`,
+      'trust_level = "trusted"',
+      '[hooks.state."another-plugin:session_start:0:0"]',
+      `trusted_content_hash = "old-${marker}"`,
+      "",
+    ].join(newline);
+    const run = activate(scenario, settings);
+    const success = scenario === "success";
+    expect(run.status, run.stderr).toBe(success ? 0 : 1);
+    if (!success) expect(run.stderr).toContain("Unexpected pstack skill catalog");
+    expect(run.config).toBe(success ? run.after : run.before);
+    expect(run.cached).toBe(success ? "new" : "old");
+  }, { seed: 1234, database: hegel.Database.disabled, testCases: 8 });
+}, 60000);
