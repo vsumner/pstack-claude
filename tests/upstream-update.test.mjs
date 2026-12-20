@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-test("weekly updates propose a draft, stage green pins, and never merge or grant trust", () => {
+test("weekly checks only draft PRs and the local updater only stages green pins", () => {
   const home = mkdtempSync(join(tmpdir(), "weekly-fixture-"));
   const path = (...parts) => join(home, ...parts);
   const env = {
@@ -40,7 +40,6 @@ test("weekly updates propose a draft, stage green pins, and never merge or grant
     cpSync(plugin, path(".codex/plugins/cache/pstack-claude/pstack/1.0.0"), { recursive: true });
     const config = '[marketplaces.pstack-claude]\nsource_type="local"\nsource="' + old + '"\n[plugins."pstack@pstack-claude"]\nenabled=true\n';
     writeFileSync(path(".codex/config.toml"), config);
-    writeFileSync(path("osascript"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
     writeFileSync(path("gh"), `#!/bin/sh
 echo "$@" >> calls
 case "$1 $2" in
@@ -53,7 +52,7 @@ esac
     writeFileSync(path("prs"), "[]");
     writeFileSync(path("fork/README.md"), "docs only");
     const main = commit("fork");
-    expect(weekly().status).toBe(0);
+    expect(weekly().stdout).toContain("Already current");
     writeFileSync(path("upstream/change"), "upstream");
     const tip = commit("upstream");
     const branch = "codex/upstream-" + tip.slice(0, 12);
@@ -71,13 +70,22 @@ esac
     writeFileSync(join(plugin, "new"), "same version, new plugin");
     const next = commit("fork");
     writeFileSync(path("ci"), "[]");
-    expect(weekly().status).toBe(1);
+    expect(weekly().status).toBe(0);
+    expect(run("update-codex-pin").status).toBe(1);
     writeFileSync(path("ci"), JSON.stringify([{ headSha: next, conclusion: "success" }]));
-    const ready = weekly();
+    expect(weekly().status).toBe(0);
+    expect(git("-C", "fork", "rev-parse", "main")).toBe(next);
+    expect(readFileSync(path("calls"), "utf8").match(/run list/g)).toHaveLength(1);
+    const ready = run("update-codex-pin");
     expect(ready.status, ready.stderr).toBe(0);
     expect(git("-C", join(pins, next), "rev-parse", "HEAD")).toBe(next);
     expect(run("update-codex-pin", "--activate", next).stderr).toContain("interactive terminal");
     expect(readFileSync(path(".codex/config.toml"), "utf8")).toBe(config);
+    mkdirSync(path("upstream/.github/workflows"), { recursive: true });
+    writeFileSync(path("upstream/.github/workflows/new.yml"), "new workflow");
+    const workflowTip = commit("upstream");
+    expect(weekly().stderr).toContain("Upstream changes workflows");
+    expect(git("-C", "fork", "branch", "--list", "codex/upstream-" + workflowTip.slice(0, 12))).toBe("");
     writeFileSync(path("upstream/README.md"), "conflicting edit");
     const conflict = commit("upstream");
     const blocked = weekly();

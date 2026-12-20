@@ -1,4 +1,4 @@
-// Bun, macOS. Weekly checks can stage a checkout. Only an interactive invocation can activate it.
+// Bun, macOS. Run locally to stage a checkout. Only an interactive invocation can activate it.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -6,7 +6,7 @@ import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import { strict as assert } from "node:assert";
 
-export const fork = "vsumner/pstack-claude";
+const fork = "vsumner/pstack-claude";
 const url = "https://github.com/" + fork + ".git";
 const home = process.env.CODEX_HOME || join(homedir(), ".codex");
 const pins = join(homedir(), ".local/share/pstack-claude");
@@ -17,7 +17,7 @@ const hookKey = id + ":hooks/codex-hooks.json:session_start:0:0";
 const read = file => readFileSync(file, "utf8");
 const plugin = dir => join(dir, "plugins/pstack");
 const version = dir => JSON.parse(read(join(plugin(dir), ".codex-plugin/plugin.json"))).version;
-export function run(cmd, ...args) {
+function run(cmd, ...args) {
   return execFileSync(cmd, args, { encoding: "utf8", timeout: 120000, stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
@@ -48,13 +48,12 @@ function green(sha) {
   assert(ci?.headSha === sha && ci.conclusion === "success", "Fork CI has not passed for " + sha);
 }
 
-export function checkFork(stage, checkUpstream) {
+function checkFork() {
   const dir = mkdtempSync(join(tmpdir(), "pstack-pin-"));
   try {
     run("git", "clone", "-q", "--bare", "--single-branch", "--branch", "main", url, dir);
     const head = run("git", "-C", dir, "rev-parse", "HEAD");
-    checkUpstream?.(dir, head);
-    return preparePin(dir, head, stage) ? head : null;
+    return preparePin(dir, head, true) ? head : null;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -196,7 +195,7 @@ if (import.meta.main) {
   if (flag === "--activate" && /^[0-9a-f]{40}$/.test(sha) && process.argv.length === 4) {
     await activate(sha);
   } else if (process.argv.length === 2) {
-    const pin = checkFork(true);
+    const pin = checkFork();
     console.log(pin ? "Review before --activate " + pin : "Plugin already current");
   } else throw new Error("Usage: bun tools/update-codex-pin.mjs [--activate FULL_SHA]");
 }

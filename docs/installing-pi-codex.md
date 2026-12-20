@@ -48,21 +48,19 @@ These commands do not select models or reasoning levels. Preserve existing role 
 
 To keep pstack's routing mandate off, preserve or set `session hook: off` in the existing Pi/Codex `pstack-models.md` sheet. Pi keeps its sheet in its agent directory; Codex keeps it in `CODEX_HOME`. Edit only that setting, preserving other rows. No global AGENTS rewrite or Codex hook trust is needed for explicit skill use.
 
-## Weekly fork checks on macOS
+## Weekly fork checks and local Codex updates
 
-For `vsumner/pstack-claude`, run `bun tools/check-upstream.mjs` to preview changes. The installed LaunchAgent runs the reviewed copies of both scripts in `~/.local/share/pstack-maintenance/` with `--weekly` on the checker each Monday at 09:00 local time. It uses Git, Bun and the signed-in GitHub CLI. No model calls or live integrations run. Check `~/Library/Logs/pstack-weekly.log` for changes or errors. An unchanged run is silent.
+In `vsumner/pstack-claude`, **Actions → Weekly upstream check** runs Mondays at 09:00 Toronto time and supports manual runs on main. Preview locally with `node tools/check-upstream.mjs`. The job uses the repository token to publish a branch and draft PR. Enable GitHub's “Allow GitHub Actions to create and approve pull requests” setting. The checker never approves or merges.
 
-The checker compares the two remote main branches in a temporary bare repository. A clean update gets a draft PR in the fork so existing GitHub Actions can test it. Conflicts and upstream workflow changes require manual review. Review the PR, wait for green checks and explicitly use **Create a merge commit** to preserve ancestry. The scripts cannot merge a PR. Keep using the old pin until the fork's push CI passes.
+The checker compares both main branches in a temporary bare repository. Conflicts and upstream workflow changes fail the run for manual review. Review the draft before allowing any pending CI runs. Mark it ready, obtain one approving review and wait for required checks. Use **Create a merge commit** to preserve upstream ancestry.
 
-The next weekly check prepares an immutable checkout if plugin or marketplace files changed. To prepare immediately, run `bun tools/update-codex-pin.mjs`. Review the changes against your old snapshot. Close active Codex sessions, then use a terminal with Codex on PATH:
+After push CI passes on main, run `bun tools/update-codex-pin.mjs` on your Mac to stage a snapshot if the plugin or marketplace changed. Review the diff against your old pin. Close active Codex sessions, then run the following in a terminal with Codex on PATH.
 
 ```sh
 bun tools/update-codex-pin.mjs --activate FULL_SHA
 ```
 
 Replace `FULL_SHA` with the reviewed fork commit. Activation checks main and CI again, stages the plugin separately and checks native discovery. If Codex marks the content modified, type `TRUST` only after reviewing that exact revision. A changed routing command or missing prior approval requires manual review. The updater keeps the old snapshot, saves the previous config and cache under the printed backup path, and checks the activated plugin. If verification fails, it attempts to restore the prior state. Verify automatic routing separately in a fresh session when live use is authorized.
-
-To inspect the schedule, run `launchctl print "gui/$(id -u)/com.vsumner.pstack-weekly"`. To disable it, run `launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.vsumner.pstack-weekly.plist"` and move that plist out of LaunchAgents. To update the scheduled scripts, review both files and copy them together from a trusted checkout while the job is idle.
 
 ## Update registration to a new local snapshot
 
