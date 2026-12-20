@@ -250,6 +250,16 @@ describe("SessionStart hook", () => {
     expect(out).toContain("Opening a PR and Shipping");
   });
 
+  test("Codex scopes extra verification to stateful and high-risk changes", () => {
+    const { out } = runHook("codex", null);
+    expect(out).toContain("For stateful changes, recheck the candidate in the same session");
+    expect(out).toContain("failure, boundary and recovery paths");
+    expect(out).toContain("For high-risk changes");
+    expect(out).toContain("independent tester when authorized and available");
+    expect(out).toContain("without the proposed fix or session history");
+    expect(out).toContain("Independent tests never replace required review");
+  });
+
   test("Codex distinguishes runtime diagnosis from design history at startup", () => {
     const { out } = runHook("codex", null);
     expect(out).toContain("read-only runtime diagnosis");
