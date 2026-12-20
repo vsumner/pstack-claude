@@ -43,6 +43,8 @@ jobs:
         id: install-pi
         run: bun install --frozen-lockfile
         working-directory: plugins
+      - name: Install Codex for native discovery
+        run: npm install --prefix "$RUNNER_TEMP/codex" --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
       - name: Check generated files and plugin invariants
         run: bun tools/generate.mjs --check
       # A pull request adds a changes/ fragment and leaves VERSION and the
@@ -69,6 +71,8 @@ jobs:
         env:
           PI_PACKAGE_DIR: ${{ github.workspace }}/plugins/node_modules/@earendil-works/pi-coding-agent
           PSTACK_TEST_HELPER_BOOTSTRAP: "1"
+          PSTACK_CODEX_BINARY: ${{ runner.temp }}/codex/node_modules/.bin/codex
+          PSTACK_CODEX_REQUIRE_DISCOVERY: "1"
 
   pi-tests:
     name: Pi extension tests
