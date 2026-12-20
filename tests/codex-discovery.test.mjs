@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
+import { verifyCatalog } from "../tools/update-codex-pin.mjs";
 import { isolatedEnv } from "../tools/test-suites.mjs";
 
 const repo = join(import.meta.dir, "..");
@@ -162,6 +163,18 @@ test.skipIf(!binary && !required)("installed Codex discovers this checkout and p
       expect(entry.enabled).toBe(true);
       expect(realpathSync(entry.path)).toBe(realpathSync(join(cached, "skills", entry.name.slice("pstack:".length), "SKILL.md")));
     }
+    const enabled = verifyCatalog(group, plugin, cached);
+    const tdd = own.find(skill => skill.name === "pstack:tdd");
+    const others = own.filter(skill => skill !== tdd);
+    const check = (skills, errors = [], previous) => verifyCatalog({ skills, errors }, plugin, cached, previous);
+    expect(() => check(others)).toThrow("Unexpected pstack skill catalog");
+    expect(() => check([...own, tdd])).toThrow("Unexpected pstack skill catalog");
+    expect(() => check([...others, { ...tdd, path: others[0].path }])).toThrow("Wrong path");
+    expect(() => check(own, [{ path: tdd.path, message: "invalid skill" }])).toThrow("invalid skill");
+    const disabled = check([...others, { ...tdd, enabled: false }], [{ path: override, message: "unrelated" }]);
+    expect(disabled.get(tdd.name)).toBe(false);
+    expect(() => check(own, [], disabled)).toThrow("Setting changed");
+    expect(check(own, [], enabled)).toEqual(enabled);
     const local = all.filter((entry) => entry.name === "setup-pstack-local");
     expect(local).toHaveLength(1);
     expect(local[0].enabled).toBe(true);
