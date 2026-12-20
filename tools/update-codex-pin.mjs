@@ -4,6 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { homedir, tmpdir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { createInterface } from "node:readline";
+import { isDeepStrictEqual } from "node:util";
 import { strict as assert } from "node:assert";
 
 const fork = "vsumner/pstack-claude";
@@ -138,6 +139,42 @@ function verifyCache(root, dir) {
   run("git", "diff", "--no-index", "--quiet", plugin(dir), join(store, "pstack", version(dir)));
 }
 
+// Reverse only the fields we wrote. Preserve the live file's other bytes, including comments.
+function rollbackConfig(before, updated, staged, backup) {
+  const live = read(config);
+  if (live === before) return;
+  let restored = before;
+  if (live !== updated) {
+    const previous = Bun.TOML.parse(before);
+    const installed = Bun.TOML.parse(updated);
+    const expected = Bun.TOML.parse(live);
+    restored = live;
+    function undo(field, table) {
+      const from = table(installed)?.[field];
+      const to = table(previous)?.[field];
+      if (from === to || table(expected)?.[field] !== from) return;
+      table(expected)[field] = to;
+      // The same value can appear under another hook or marketplace.
+      for (const match of restored.matchAll(/(["'])(.*?)\1/g)) {
+        if (match[2] !== from) continue;
+        const start = match.index + 1;
+        const candidate = restored.slice(0, start) + to + restored.slice(start + from.length);
+        if (isDeepStrictEqual(Bun.TOML.parse(candidate), expected)) {
+          restored = candidate;
+          return;
+        }
+      }
+      throw new Error("Cannot safely restore pstack " + field + ". Check the backup in " + backup);
+    }
+    undo("source", settings => settings.marketplaces?.["pstack-claude"]);
+    undo("trusted_content_hash", settings => settings.hooks?.state?.[hookKey]);
+  }
+  if (restored === live) return;
+  writeFileSync(staged, restored, { mode: 0o600 });
+  assert(read(config) === live, "Config changed during rollback");
+  renameSync(staged, config);
+}
+
 async function activate(sha) {
   assert(process.stdin.isTTY && process.stdout.isTTY, "Activation requires an interactive terminal");
   const old = current(), next = join(pins, sha);
@@ -186,17 +223,20 @@ async function activate(sha) {
     verifyCache(home, old);
     verifyCache(stage, next);
     writeFileSync(join(backup, "previous.toml"), before, { mode: 0o600 });
+    let configInstalled = false;
     renameSync(join(home, cache), saved);
     try {
       renameSync(join(stage, cache), join(home, cache));
+      assert(read(config) === before, "Codex settings changed during review");
       renameSync(staged, config);
+      configInstalled = true;
       verifyCache(home, next);
       const { hook: active } = await inspect(home, next, stagedSkills);
       assert(active.trustStatus === "trusted" && active.currentHash === approved.currentHash);
       assert(read(config) === updated, "Config changed during activation");
       console.log("Active", sha, "Backup", backup);
     } catch (error) {
-      if (read(config) === updated) renameSync(join(backup, "previous.toml"), config);
+      if (configInstalled) rollbackConfig(before, updated, staged, backup);
       if (existsSync(join(home, cache))) {
         verifyCache(home, next);
         renameSync(join(home, cache), join(stage, cache));
