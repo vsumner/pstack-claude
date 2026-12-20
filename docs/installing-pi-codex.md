@@ -48,6 +48,22 @@ These commands do not select models or reasoning levels. Preserve existing role 
 
 To keep pstack's routing mandate off, preserve or set `session hook: off` in the existing Pi/Codex `pstack-models.md` sheet. Pi keeps its sheet in its agent directory; Codex keeps it in `CODEX_HOME`. Edit only that setting, preserving other rows. No global AGENTS rewrite or Codex hook trust is needed for explicit skill use.
 
+## Weekly fork checks on macOS
+
+For `vsumner/pstack-claude`, run `bun tools/check-upstream.mjs` to preview changes. The installed LaunchAgent runs the reviewed copies of both scripts in `~/.local/share/pstack-maintenance/` with `--weekly` on the checker each Monday at 09:00 local time. It uses Git, Bun and the signed-in GitHub CLI. No model calls or live integrations run. Check `~/Library/Logs/pstack-weekly.log` for changes or errors. An unchanged run is silent.
+
+The checker compares the two remote main branches in a temporary bare repository. A clean update gets a draft PR in the fork so existing GitHub Actions can test it. Conflicts and upstream workflow changes require manual review. Review the PR, wait for green checks and explicitly use **Create a merge commit** to preserve ancestry. The scripts cannot merge a PR. Keep using the old pin until the fork's push CI passes.
+
+The next weekly check prepares an immutable checkout if plugin or marketplace files changed. To prepare immediately, run `bun tools/update-codex-pin.mjs`. Review the changes against your old snapshot. Close active Codex sessions, then use a terminal with Codex on PATH:
+
+```sh
+bun tools/update-codex-pin.mjs --activate FULL_SHA
+```
+
+Replace `FULL_SHA` with the reviewed fork commit. Activation checks main and CI again, stages the plugin separately and checks native discovery. If Codex marks the content modified, type `TRUST` only after reviewing that exact revision. A changed routing command or missing prior approval requires manual review. The updater keeps the old snapshot, saves the previous config and cache under the printed backup path, and checks the activated plugin. If verification fails, it attempts to restore the prior state. Verify automatic routing separately in a fresh session when live use is authorized.
+
+To inspect the schedule, run `launchctl print "gui/$(id -u)/com.vsumner.pstack-weekly"`. To disable it, run `launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.vsumner.pstack-weekly.plist"` and move that plist out of LaunchAgents. To update the scheduled scripts, review both files and copy them together from a trusted checkout while the job is idle.
+
 ## Update registration to a new local snapshot
 
 After creating and reviewing a new snapshot and making the backup above, close existing host sessions. Set `pstack_old_root` to the verified old registered source and `pstack_root` to the new one. Confirm this marketplace contains only the pstack plugin before removing it; plan separately if other plugins depend on it.

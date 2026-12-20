@@ -1,0 +1,202 @@
+// Bun, macOS. Weekly checks can stage a checkout. Only an interactive invocation can activate it.
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { createInterface } from "node:readline";
+import { strict as assert } from "node:assert";
+
+export const fork = "vsumner/pstack-claude";
+const url = "https://github.com/" + fork + ".git";
+const home = process.env.CODEX_HOME || join(homedir(), ".codex");
+const pins = join(homedir(), ".local/share/pstack-claude");
+const config = join(home, "config.toml");
+const cache = "plugins/cache/pstack-claude";
+const id = "pstack@pstack-claude";
+const hookKey = id + ":hooks/codex-hooks.json:session_start:0:0";
+const read = file => readFileSync(file, "utf8");
+const plugin = dir => join(dir, "plugins/pstack");
+const version = dir => JSON.parse(read(join(plugin(dir), ".codex-plugin/plugin.json"))).version;
+export function run(cmd, ...args) {
+  return execFileSync(cmd, args, { encoding: "utf8", timeout: 120000, stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+function snapshot(dir, sha) {
+  assert.match(sha, /^[0-9a-f]{40}$/);
+  assert(!lstatSync(dir).isSymbolicLink());
+  assert.equal(run("git", "-C", dir, "rev-parse", "HEAD"), sha);
+  assert.equal(run("git", "-C", dir, "status", "--porcelain", "--ignored"), "", "Snapshot has local changes");
+  const { name, plugins } = JSON.parse(read(join(dir, ".agents/plugins/marketplace.json")));
+  assert(name === "pstack-claude" && plugins.length === 1 && plugins[0].name === "pstack" &&
+    plugins[0].source.path === "./plugins/pstack", "Unexpected marketplace layout");
+}
+
+function current() {
+  assert(lstatSync(config).isFile(), "Expected a regular Codex config");
+  const settings = Bun.TOML.parse(read(config));
+  const market = settings.marketplaces["pstack-claude"];
+  const old = market.source;
+  assert(market.source_type === "local" && old === join(pins, basename(old)) && settings.plugins[id].enabled);
+  snapshot(old, basename(old));
+  verifyCache(home, old);
+  return old;
+}
+
+function green(sha) {
+  const [ci] = JSON.parse(run("gh", "run", "list", "--repo", fork, "--workflow", "ci.yml",
+    "--commit", sha, "--event", "push", "--limit", "1", "--json", "headSha,conclusion"));
+  assert(ci?.headSha === sha && ci.conclusion === "success", "Fork CI has not passed for " + sha);
+}
+
+export function checkFork(stage, checkUpstream) {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-pin-"));
+  try {
+    run("git", "clone", "-q", "--bare", "--single-branch", "--branch", "main", url, dir);
+    const head = run("git", "-C", dir, "rev-parse", "HEAD");
+    checkUpstream?.(dir, head);
+    return preparePin(dir, head, stage) ? head : null;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function preparePin(repo, sha, stage) {
+  const old = basename(current());
+  const git = (...args) => run("git", "-C", repo, ...args);
+  if (old === sha) return false;
+  git("merge-base", "--is-ancestor", old, sha);
+  if (!git("diff", "--name-only", old, sha, "--", "plugins/pstack", ".agents/plugins")) return false;
+  if (stage) {
+    green(sha);
+    const next = join(pins, sha);
+    if (!existsSync(next)) {
+      run("git", "clone", "-q", "--no-local", "--no-checkout", repo, next);
+      run("git", "-C", next, "remote", "set-url", "origin", url);
+      run("git", "-C", next, "checkout", "-q", "--detach", sha);
+    }
+    snapshot(next, sha);
+  }
+  return true;
+}
+
+// Read native discovery and trust without starting a thread or calling a model.
+async function inspect(root) {
+  const child = spawn("codex", ["app-server", "--listen", "stdio://"], {
+    cwd: tmpdir(), env: { ...process.env, CODEX_HOME: root }, timeout: 30000, stdio: ["pipe", "pipe", "ignore"],
+  });
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  async function call(id, method, params) {
+    child.stdin.write(JSON.stringify({ id, method, params }) + "\n");
+    while (true) {
+      const line = await lines.next();
+      assert(!line.done, "Codex stopped before answering " + method);
+      const reply = JSON.parse(line.value);
+      if (reply.id !== id) continue;
+      if (reply.error) throw new Error(reply.error.message);
+      return reply.result;
+    }
+  }
+  try {
+    await call(1, "initialize", { clientInfo: { name: "pstack-pin", version: "1" }, capabilities: { experimentalApi: true } });
+    child.stdin.write('{"method":"initialized"}\n');
+    const cwds = [tmpdir()];
+    const [catalog] = (await call(2, "skills/list", { cwds, forceReload: true })).data;
+    const [hooks] = (await call(3, "hooks/list", { cwds })).data;
+    const skills = catalog.skills.filter(s => s.pluginId === id && s.enabled);
+    const own = hooks.hooks.filter(h => h.pluginId === id);
+    assert(skills.some(s => s.name === "pstack:poteto-mode") && own.length === 1 &&
+      own[0].key === hookKey && own[0].enabled, "Unexpected pstack skills or hooks");
+    return own[0];
+  } finally {
+    child.stdin.end();
+  }
+}
+
+function verifyCache(root, dir) {
+  const store = join(root, cache);
+  assert(lstatSync(store).isDirectory());
+  assert.deepEqual(readdirSync(store), ["pstack"]);
+  assert.deepEqual(readdirSync(join(store, "pstack")), [version(dir)]);
+  run("git", "diff", "--no-index", "--quiet", plugin(dir), join(store, "pstack", version(dir)));
+}
+
+async function activate(sha) {
+  assert(process.stdin.isTTY && process.stdout.isTTY, "Activation requires an interactive terminal");
+  const old = current(), next = join(pins, sha);
+  assert.equal(run("git", "ls-remote", url, "refs/heads/main").split(/\s/)[0], sha, "Fork main moved");
+  snapshot(next, sha);
+  assert(preparePin(next, sha, false), "Plugin is already current");
+  green(sha);
+  const before = read(config);
+  const hook = await inspect(home);
+  assert.equal(hook.trustStatus, "trusted", "Review existing routing trust first");
+  const source = 'source = "' + old + '"';
+  assert.equal(before.split(source).length, 2);
+  let updated = before.replace(source, 'source = "' + next + '"');
+  const backup = mkdtempSync(join(home, "pstack-update-"));
+  const stage = join(backup, "stage");
+  const staged = join(stage, "config.toml");
+  const saved = join(backup, "previous-cache");
+  try {
+    mkdirSync(stage, { mode: 0o700 });
+    writeFileSync(staged, updated, { mode: 0o600 });
+    execFileSync("codex", ["plugin", "add", id, "--json"], {
+      cwd: tmpdir(), env: { ...process.env, CODEX_HOME: stage }, timeout: 60000,
+    });
+    verifyCache(stage, next);
+    const candidate = await inspect(stage);
+    const [command, content] = hook.currentHash.split("/");
+    const [nextCommand, nextContent] = candidate.currentHash.split("/");
+    assert(command === nextCommand && content && nextContent, "Routing command changed. Review manually.");
+    console.log("Review " + old + "/plugins/pstack against " + plugin(next));
+    console.log(candidate.command, candidate.currentHash);
+    if (candidate.trustStatus === "modified") {
+      const field = 'trusted_content_hash = "' + content + '"';
+      assert.equal(before.split(field).length, 2);
+      assert.equal(Bun.TOML.parse(before).hooks.state[hookKey].trusted_content_hash, content);
+      if (prompt("Approve only pstack SessionStart for " + sha + "? Type TRUST to continue") !== "TRUST") {
+        console.log("Cancelled. Kept the existing pin.");
+        return;
+      }
+      updated = updated.replace(field, 'trusted_content_hash = "' + nextContent + '"');
+      writeFileSync(staged, updated);
+    }
+    const approved = await inspect(stage);
+    assert(approved.trustStatus === "trusted" && approved.currentHash === candidate.currentHash);
+    assert(read(staged) === updated && read(config) === before, "Codex settings changed during review");
+    snapshot(next, sha);
+    verifyCache(home, old);
+    verifyCache(stage, next);
+    writeFileSync(join(backup, "previous.toml"), before, { mode: 0o600 });
+    renameSync(join(home, cache), saved);
+    try {
+      renameSync(join(stage, cache), join(home, cache));
+      renameSync(staged, config);
+      verifyCache(home, next);
+      const active = await inspect(home);
+      assert(active.trustStatus === "trusted" && active.currentHash === approved.currentHash);
+      assert(read(config) === updated, "Config changed during activation");
+      console.log("Active", sha, "Backup", backup);
+    } catch (error) {
+      if (read(config) === updated) renameSync(join(backup, "previous.toml"), config);
+      if (existsSync(join(home, cache))) {
+        verifyCache(home, next);
+        renameSync(join(home, cache), join(stage, cache));
+      }
+      renameSync(saved, join(home, cache));
+      throw error;
+    }
+  } finally {
+    rmSync(existsSync(saved) ? stage : backup, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) {
+  const [, , flag, sha] = process.argv;
+  if (flag === "--activate" && /^[0-9a-f]{40}$/.test(sha) && process.argv.length === 4) {
+    await activate(sha);
+  } else if (process.argv.length === 2) {
+    const pin = checkFork(true);
+    console.log(pin ? "Review before --activate " + pin : "Plugin already current");
+  } else throw new Error("Usage: bun tools/update-codex-pin.mjs [--activate FULL_SHA]");
+}
