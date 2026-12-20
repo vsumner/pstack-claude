@@ -1,29 +1,32 @@
-// Run with Bun. Only --weekly may publish a draft. GitHub runs the existing PR checks.
-import { spawnSync } from "node:child_process";
-import { checkFork, fork, run } from "./update-codex-pin.mjs";
+// Only --weekly may publish a draft. Never run code from the upstream checkout.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
+const fork = "vsumner/pstack-claude";
 const weekly = process.argv[2] === "--weekly";
-if (process.argv.length !== (weekly ? 3 : 2)) throw new Error("Usage: bun tools/check-upstream.mjs [--weekly]");
+if (process.argv.length !== (weekly ? 3 : 2)) throw new Error("Usage: node tools/check-upstream.mjs [--weekly]");
 
-function report(message) {
-  console.log(new Date().toISOString(), message);
-  if (weekly && process.platform === "darwin") {
-    spawnSync("osascript", ["-e", "on run argv", "-e",
-      'display notification (item 1 of argv) with title "pstack update"', "-e", "end run", "--", message]);
-  }
+function run(cmd, ...args) {
+  return execFileSync(cmd, args, { encoding: "utf8", timeout: 120000, stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
-function check(dir, main) {
+function check(dir) {
+  run("git", "clone", "-q", "--bare", "--single-branch", "--branch", "main", "https://github.com/" + fork + ".git", dir);
   const git = (...args) => run("git", "-C", dir, ...args);
   git("fetch", "-q", "--no-tags", "https://github.com/michael-denyer/pstack-claude.git", "refs/heads/main");
+  const main = git("rev-parse", "HEAD");
   const tip = git("rev-parse", "FETCH_HEAD");
-  if (git("merge-base", main, tip) === tip) return;
+  console.log("Fork", main, "upstream", tip);
+  if (git("merge-base", main, tip) === tip) return console.log("Already current");
   const branch = "codex/upstream-" + tip.slice(0, 12);
   const gh = (...args) => run("gh", "pr", ...args, "--repo", fork);
-  const prs = JSON.parse(gh("list", "--base", "main", "--state", "all", "--limit", "100", "--json", "headRefName,state,url"));
+  const prs = JSON.parse(gh("list", "--base", "main", "--state", "all", "--limit", "100", "--json", "headRefName,state,url,isCrossRepository"))
+    .filter(pr => !pr.isCrossRepository);
   const open = prs.find(pr => pr.state === "OPEN" && pr.headRefName.startsWith("codex/upstream-"));
-  if (open) return report("Review the outstanding upstream PR first: " + open.url);
-  if (prs.some(pr => pr.headRefName === branch)) return report("Already proposed " + tip + ". Check its previous PR.");
+  if (open) return console.log("Review the outstanding upstream PR first: " + open.url);
+  if (prs.some(pr => pr.headRefName === branch)) return console.log("Already proposed " + tip + ". Check its previous PR.");
   // Compute the candidate tree without checking out or executing upstream code.
   try {
     git("merge-tree", "--write-tree", main, tip);
@@ -32,9 +35,9 @@ function check(dir, main) {
     throw error;
   }
   if (git("diff", "--name-only", main + "..." + tip, "--", ".github/workflows")) {
-    return report("Upstream changes workflows. Review " + tip + " manually before publishing.");
+    throw new Error("Upstream changes workflows. Review " + tip + " manually before publishing.");
   }
-  if (!weekly) return report("Would propose " + tip + " in a draft PR.");
+  if (!weekly) return console.log("Would propose " + tip + " in a draft PR.");
   const ref = "refs/heads/" + branch;
   const existing = git("ls-remote", "origin", ref);
   // The empty lease requires a new branch, even if another check wins the race.
@@ -44,14 +47,12 @@ function check(dir, main) {
   const url = gh("create", "--draft", "--head", branch, "--base", "main",
     "--title", "Sync upstream " + tip.slice(0, 12),
     "--body", "Upstream commit " + tip + ". Review the diff and wait for CI. Use a merge commit to retain upstream ancestry.");
-  report("Draft ready for CI and review: " + url);
+  console.log("Draft ready for CI and review: " + url);
 }
 
+const dir = mkdtempSync(join(tmpdir(), "pstack-upstream-"));
 try {
-  const pin = checkFork(weekly, check);
-  if (pin) report((weekly ? "Pin ready for review: " : "Would prepare pin: ") + pin);
-} catch (error) {
-  process.exitCode = 1;
-  console.error(error.message);
-  report("Check failed. Review the pstack update log before retrying.");
+  check(dir);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
 }
