@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explore designs"
+  short_description: "Sketch types, interfaces and module boundaries"
+  default_prompt: "Use $pstack:architect to sketch a design for this change before writing code."

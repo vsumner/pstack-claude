@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test-driven development"
+  short_description: "Start with a failing test, then make it pass"
+  default_prompt: "Use $pstack:tdd to write a failing test for this behavior, then make it pass."

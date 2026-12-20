@@ -12,6 +12,15 @@ import {
 // Codex's per-skill metadata, planned for every principle leaf (#543).
 const CODEX_PRINCIPLE_POLICY = "policy:\n  allow_implicit_invocation: false\n";
 
+const presentations = {
+  "poteto-mode": ["Pstack", "Plan, implement and verify a change", "work through this change and verify the result."],
+  "setup-pstack": ["Configure Pstack", "Review model, effort and routing preferences", "review my settings and ask before changing them."],
+  architect: ["Explore designs", "Sketch types, interfaces and module boundaries", "sketch a design for this change before writing code."],
+  interrogate: ["Challenge a design", "Test assumptions and reproduce failure cases", "challenge this design and show evidence for each finding."],
+  arena: ["Compare implementations", "Try competing approaches and combine the best parts", "compare implementations of this task against the same checks."],
+  tdd: ["Test-driven development", "Start with a failing test, then make it pass", "write a failing test for this behavior, then make it pass."],
+};
+
 export function codexModelNamesSection(models) {
   return tierModelNamesSection(models, {
     label: "Codex",
@@ -102,6 +111,16 @@ export default {
     validateCodexMarketplace(read(".agents/plugins/marketplace.json"), { expectedName: manifest.name, pathExists }),
   hooks: (manifest) => [manifest.hooks],
   planFiles({ skills, put }) {
+    for (const [name, [title, description, prompt]] of Object.entries(presentations)) {
+      const starter = `Use $pstack:${name} to ${prompt}`;
+      put(`${SKILLS}/${name}/agents/openai.yaml`, [
+        "interface:",
+        `  display_name: ${JSON.stringify(title)}`,
+        `  short_description: ${JSON.stringify(description)}`,
+        `  default_prompt: ${JSON.stringify(starter)}`,
+        "",
+      ].join("\n"));
+    }
     // #543: Codex ignores user-invocable, so principle leaves reach its catalog
     // unless per-skill policy metadata opts them out of implicit invocation.
     for (const { name } of skills.filter(({ name }) => name.startsWith("principle-"))) {

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compare implementations"
+  short_description: "Try competing approaches and combine the best parts"
+  default_prompt: "Use $pstack:arena to compare implementations of this task against the same checks."
